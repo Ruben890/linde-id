@@ -1,0 +1,9 @@
+packages:
+  - sdk/scanner/web
+  - frontend/admin-portal
+  - frontend/admin-portal/bff
+verifyDepsBeforeRun: error
+allowBuilds:
+  '@parcel/watcher': true
+  esbuild: true
+  protobufjs: false # The published runtime is built.

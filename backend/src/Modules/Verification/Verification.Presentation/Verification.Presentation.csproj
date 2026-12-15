@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../Verification.Application/Verification.Application.csproj" />
+    <ProjectReference Include="../../../Commons/Commons.Presentation/Commons.Presentation.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../../Commons/Commons.Application/Commons.Application.csproj" />
+    <ProjectReference Include="../../../Commons/Commons.Contracts/Commons.Contracts.csproj" />
+    <ProjectReference Include="../Documents.Domain/Documents.Domain.csproj" />
+  </ItemGroup>
+</Project>

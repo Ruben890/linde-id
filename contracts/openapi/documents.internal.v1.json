@@ -1,0 +1,438 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Linde ID · Private document observation ingress",
+    "version": "1.0.0",
+    "description": "Internal worker to Gateway contract. Never expose through the public API ingress."
+  },
+  "servers": [
+    {
+      "url": "https://gateway.internal.invalid"
+    }
+  ],
+  "security": [
+    {
+      "WorkerKey": []
+    }
+  ],
+  "paths": {
+    "/v1/internal/document-observations": {
+      "post": {
+        "operationId": "submitDocumentObservation",
+        "summary": "Enqueue a transient document observation on the private Gateway",
+        "description": "Private deployment only. A 202 response acknowledges enqueue, not delivery. Metadata receipt expires after five minutes. Protobuf JSON follows Connector.Contracts.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentScanned"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted, including idempotent replay",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservationReceiptResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Worker credential rejected",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Receipt not available",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Capture/session or idempotency conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Concurrency limit",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Ingress capacity or dependency unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/internal/document-observations/{tenantId}/{eventId}": {
+      "get": {
+        "operationId": "getDocumentObservationReceipt",
+        "summary": "Read transient delivery and comparison status",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operational receipt without personal data",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservationReceiptResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Worker credential rejected",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Receipt not available",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Capture/session or idempotency conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Concurrency limit",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Ingress capacity or dependency unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "WorkerKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Document-Worker-Key"
+      }
+    },
+    "schemas": {
+      "DocumentScanned": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "eventId",
+          "tenantId",
+          "verificationId",
+          "correlationId",
+          "captureId",
+          "attemptNumber",
+          "issuingCountryAlpha3",
+          "identity",
+          "extractionVersion",
+          "occurredAtUnixMs"
+        ],
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "verificationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "correlationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "captureId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "attemptNumber": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "issuingCountryAlpha3": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "documentType": {
+            "type": "string",
+            "enum": [
+              "DOCUMENT_TYPE_UNSPECIFIED",
+              "DOCUMENT_TYPE_NATIONAL_ID",
+              "DOCUMENT_TYPE_PASSPORT",
+              "DOCUMENT_TYPE_RESIDENCE_PERMIT",
+              "DOCUMENT_TYPE_DRIVER_LICENSE"
+            ]
+          },
+          "documentNumber": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "identity": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "givenNames": {
+                "type": "string"
+              },
+              "familyNames": {
+                "type": "string"
+              },
+              "dateOfBirthIso": {
+                "type": "string"
+              },
+              "nationalityAlpha3": {
+                "type": "string"
+              },
+              "documentIssuedAtIso": {
+                "type": "string"
+              },
+              "documentExpiresAtIso": {
+                "type": "string"
+              },
+              "address": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "countryAlpha3": {
+                    "type": "string"
+                  },
+                  "region": {
+                    "type": "string"
+                  },
+                  "city": {
+                    "type": "string"
+                  },
+                  "municipality": {
+                    "type": "string"
+                  },
+                  "district": {
+                    "type": "string"
+                  },
+                  "streetAddress": {
+                    "type": "string"
+                  },
+                  "postalCode": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "extractionVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "occurredAtUnixMs": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "tags": {
+            "type": "array",
+            "maxItems": 32,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9._:-]{1,64}$"
+            }
+          },
+          "layoutVersion": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "givenNamesTruncated": {
+            "type": "boolean",
+            "default": false,
+            "description": "Server-confirmed TD1 truncation of additional given names on a Dominican national ID."
+          }
+        }
+      },
+      "ObservationReceiptResult": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["value", "statusCode", "retryable", "isSuccess"],
+        "properties": {
+          "value": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["eventId", "status", "verification"],
+            "properties": {
+              "eventId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "status": {
+                "type": "string",
+                "enum": ["Pending", "Delivered", "NotDelivered", "Cancelled"]
+              },
+              "verification": {
+                "type": "string",
+                "enum": [
+                  "Unspecified",
+                  "VerifiedAgainstSource",
+                  "NotValid",
+                  "Unavailable",
+                  "NotEvaluated",
+                  "Cancelled"
+                ]
+              }
+            }
+          },
+          "statusCode": {
+            "type": "integer",
+            "enum": [200, 202]
+          },
+          "code": {
+            "type": "string",
+            "nullable": true
+          },
+          "retryable": {
+            "type": "boolean"
+          },
+          "isSuccess": {
+            "type": "boolean",
+            "enum": [true]
+          }
+        }
+      },
+      "ProblemDetails": {
+        "type": "object",
+        "required": ["type", "title", "status", "code", "correlationId", "retryable"],
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "code": {
+            "type": "string"
+          },
+          "correlationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "retryable": {
+            "type": "boolean"
+          },
+          "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

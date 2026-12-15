@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../Company/Company.Application/Company.Application.csproj" />
+    <ProjectReference Include="../../Auth/Auth.Application/Auth.Application.csproj" />
+    <ProjectReference Include="../../../Commons/Commons.Application/Commons.Application.csproj" />
+    <ProjectReference Include="../../Company/Company.Domain/Company.Domain.csproj" />
+    <PackageReference Include="FluentValidation" />
+  </ItemGroup>
+</Project>

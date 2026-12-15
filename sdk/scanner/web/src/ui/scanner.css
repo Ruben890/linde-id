@@ -1,0 +1,61 @@
+@import 'tailwindcss' source(none);
+@source "./**/*.{ts,tsx}";
+@plugin "daisyui" {
+  themes: light --default;
+  root: ':host';
+  include: button, card, badge, alert, input;
+  logs: false;
+}
+
+/* Component tokens and slotted camera are the only styles outside the utility system. */
+:host {
+  display: block;
+  font-family: var(--scanner-font, system-ui, sans-serif);
+  --scanner-primary: #128467;
+  --scanner-on-primary: #fff;
+  --scanner-background: #f7faf9;
+  --scanner-surface: #fff;
+  --scanner-text: #172b27;
+  --scanner-muted: #586b65;
+  --scanner-soft: #e7f5ef;
+  --scanner-border: #e5e7eb;
+  --scanner-error: #b42318;
+  --scanner-on-error: #ffffff;
+  --scanner-camera: #17201e;
+  --scanner-on-camera: #ffffff;
+  --scanner-overlay: #000000;
+  --scanner-radius: 20px;
+  --color-primary: var(--scanner-primary);
+  --color-primary-content: var(--scanner-on-primary);
+  --color-base-100: var(--scanner-surface);
+  --color-base-200: var(--scanner-background);
+  --color-base-300: var(--scanner-border);
+  --color-error: var(--scanner-error);
+  --color-error-content: var(--scanner-on-error);
+  --color-base-content: var(--scanner-text);
+}
+
+::slotted(video) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+@keyframes scanner-validation-slide {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(340%);
+  }
+}
+.scanner-validation-slide {
+  animation: scanner-validation-slide 1.8s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scanner-validation-slide {
+    animation: none;
+    margin-inline: auto;
+  }
+}

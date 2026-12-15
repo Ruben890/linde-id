@@ -1,0 +1,298 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Linde ID · Admin application document catalog",
+    "version": "1.0.0"
+  },
+  "servers": [{ "url": "https://identity.example.invalid" }],
+  "security": [
+    {
+      "AdminCookie": []
+    }
+  ],
+  "paths": {
+    "/v1/admin/document-tags": {
+      "get": {
+        "operationId": "ListAdminDocumentTags",
+        "summary": "Lista las etiquetas documentales del catálogo",
+        "responses": {
+          "200": {
+            "description": "Operación completada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["value"],
+                  "properties": {
+                    "value": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Tag"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Solicitud inválida"
+          },
+          "401": {
+            "description": "Autenticación requerida"
+          },
+          "403": {
+            "description": "Acceso denegado"
+          }
+        }
+      }
+    },
+    "/v1/admin/document-tags/availability": {
+      "post": {
+        "operationId": "SetDocumentTagAvailability",
+        "summary": "Cambia la disponibilidad de una etiqueta documental",
+        "responses": {
+          "200": {
+            "description": "Operación completada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["value"],
+                  "properties": {
+                    "value": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Solicitud inválida"
+          },
+          "401": {
+            "description": "Autenticación requerida"
+          },
+          "403": {
+            "description": "Acceso denegado"
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["id", "enabled"],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/document-tags/policy/{tenantId}": {
+      "parameters": [
+        {
+          "name": "tenantId",
+          "in": "path",
+          "required": true,
+          "description": "UUID del entorno de la App.",
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "GetAppEnvironmentDocumentPolicy",
+        "summary": "Consulta la política documental del entorno de una app",
+        "responses": {
+          "200": {
+            "description": "Operación completada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["value"],
+                  "properties": {
+                    "value": {
+                      "$ref": "#/components/schemas/Policy"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Solicitud inválida"
+          },
+          "401": {
+            "description": "Autenticación requerida"
+          },
+          "403": {
+            "description": "Acceso denegado"
+          }
+        }
+      },
+      "post": {
+        "operationId": "SaveAppEnvironmentDocumentPolicy",
+        "summary": "Guarda la política documental del entorno de una app",
+        "responses": {
+          "200": {
+            "description": "Operación completada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["value"],
+                  "properties": {
+                    "value": {
+                      "$ref": "#/components/schemas/Policy"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Solicitud inválida"
+          },
+          "401": {
+            "description": "Autenticación requerida"
+          },
+          "403": {
+            "description": "Acceso denegado"
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Policy"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "AdminCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "PlatformAdmin"
+      }
+    },
+    "schemas": {
+      "Tag": {
+        "type": "object",
+        "required": ["id", "country", "kind", "side", "isEnabled"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "country": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["NationalId", "Passport", "ResidencePermit", "DriverLicense"]
+          },
+          "side": {
+            "type": "string",
+            "enum": ["Unspecified", "Front", "Back"]
+          },
+          "profile": {
+            "type": "string",
+            "nullable": true
+          },
+          "profileName": {
+            "type": "string",
+            "nullable": true
+          },
+          "edition": {
+            "type": "integer",
+            "nullable": true
+          },
+          "isEnabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Rule": {
+        "type": "object",
+        "required": ["country", "kind"],
+        "properties": {
+          "country": {
+            "type": "string",
+            "pattern": "^(\\*|[A-Z]{3})$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["NationalId", "Passport", "ResidencePermit", "DriverLicense"]
+          },
+          "tags": {
+            "type": "array",
+            "nullable": true,
+            "maxItems": 128,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "description": "null acepta todas las ediciones del país y tipo; [] no permite ninguna."
+          }
+        }
+      },
+      "Policy": {
+        "type": "object",
+        "properties": {
+          "rules": {
+            "type": "array",
+            "nullable": true,
+            "maxItems": 128,
+            "items": {
+              "$ref": "#/components/schemas/Rule"
+            }
+          }
+        },
+        "description": "null conserva la aceptación general; [] bloquea todos los documentos."
+      }
+    }
+  }
+}

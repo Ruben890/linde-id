@@ -1,0 +1,350 @@
+syntax = "proto3";
+package identity.connector.v1;
+
+option csharp_namespace = "Commons.Contracts.Connector.V1";
+
+// Canal saliente del conector empresarial con la plataforma.
+service ConnectorGateway {
+  // Registra el conector e intercambia trabajos, observaciones y resultados.
+  rpc Connect(stream ConnectorClientMessage) returns (stream GatewayMessage);
+}
+
+// Tipos de documento aceptados por el contrato del conector.
+enum DocumentType {
+  // El tipo documental no fue especificado.
+  DOCUMENT_TYPE_UNSPECIFIED = 0;
+  // Cédula o documento nacional de identidad.
+  DOCUMENT_TYPE_NATIONAL_ID = 1;
+  // Pasaporte.
+  DOCUMENT_TYPE_PASSPORT = 2;
+  // Permiso de residencia.
+  DOCUMENT_TYPE_RESIDENCE_PERMIT = 3;
+  // Licencia de conducir.
+  DOCUMENT_TYPE_DRIVER_LICENSE = 4;
+}
+
+// Comprobaciones que puede ofrecer la fuente empresarial.
+enum ValidationCapability {
+  // La capacidad no fue especificada.
+  VALIDATION_CAPABILITY_UNSPECIFIED = 0;
+  // Comprueba si el documento existe en la fuente.
+  VALIDATION_CAPABILITY_DOCUMENT_EXISTS = 1;
+  // Comprueba si la identidad coincide con la fuente.
+  VALIDATION_CAPABILITY_IDENTITY_MATCH = 2;
+  // Consulta el estado del documento.
+  VALIDATION_CAPABILITY_DOCUMENT_STATUS = 3;
+  // Consulta el vencimiento del documento.
+  VALIDATION_CAPABILITY_EXPIRATION_DATE = 4;
+  // Consulta la dirección registrada.
+  VALIDATION_CAPABILITY_REGISTERED_ADDRESS = 5;
+}
+
+// Estado de una comprobación normalizada por el conector.
+enum ValidationStatus {
+  // La fuente no indicó un estado.
+  VALIDATION_STATUS_UNSPECIFIED = 0;
+  // La fuente confirmó el resultado.
+  VALIDATION_STATUS_VERIFIED = 1;
+  // La fuente no confirmó la comprobación.
+  VALIDATION_STATUS_NOT_VERIFIED = 2;
+  // La fuente respondió sin evidencia suficiente.
+  VALIDATION_STATUS_INCONCLUSIVE = 3;
+  // La fuente no estuvo disponible.
+  VALIDATION_STATUS_UNAVAILABLE = 4;
+}
+
+// Mensaje que el conector envía a la plataforma.
+message ConnectorClientMessage {
+  oneof payload {
+    // Registro inicial de la conexión empresarial.
+    ConnectorHello hello = 1;
+    // Acuse de recepción del trabajo y de su lease.
+    JobAcknowledgement acknowledgement = 2;
+    // Resultado normalizado de la comprobación empresarial.
+    ValidationResult result = 3;
+    // Señal periódica de actividad del conector.
+    ConnectorHeartbeat heartbeat = 4;
+    // Resultado del procesamiento empresarial de una observación documental.
+    DocumentObservationAcknowledgement document_observation_acknowledgement = 5;
+  }
+}
+// Mensaje que la plataforma entrega al conector.
+message GatewayMessage {
+  oneof payload {
+    // Trabajo empresarial que la plataforma asignó al conector.
+    ValidationJob job = 1;
+    // Orden de cancelar la entrega o el trabajo indicado.
+    JobCancellation cancellation = 2;
+    // Confirmación de que la plataforma aceptó el resultado.
+    ResultAccepted result_accepted = 3;
+    // Confirmación de que la plataforma aceptó el acuse de entrega.
+    DeliveryAccepted delivery_accepted = 4;
+    // Confirmación de registro del conector.
+    RegistrationAccepted registration_accepted = 5;
+    // Respuesta que indica que no hay un trabajo disponible.
+    GatewayIdle idle = 6;
+    // Observación OCR transitoria de un documento escaneado.
+    DocumentScanned document_scanned = 7;
+    // Resultado operativo de la comparación de la observación documental.
+    DocumentObservationAccepted document_observation_accepted = 8;
+  }
+}
+// Registro inicial de un conector y de sus capacidades.
+message ConnectorHello {
+  // Identificador del conector empresarial.
+  string connector_id = 1;
+  // Versión del contrato que usa la conexión.
+  string contract_version = 2;
+  // Comprobaciones que el conector puede ofrecer por país y tipo.
+  repeated ConnectorCapability capabilities = 3;
+  // Indica si el conector acepta observaciones documentales.
+  bool observe_documents = 4;
+}
+// Alcance de comprobación que declara el conector para un perfil documental.
+message ConnectorCapability {
+  // Código ISO 3166-1 alfa-3 del país emisor.
+  string issuing_country_alpha3 = 1;
+  // Tipo documental del perfil.
+  DocumentType document_type = 2;
+  // Comprobaciones admitidas o evaluadas, según el mensaje.
+  repeated ValidationCapability checks = 3;
+  // Indica si la fuente permite repetir la misma consulta sin efectos adicionales.
+  bool idempotent_queries = 4;
+}
+// Trabajo arrendado que solicita comprobaciones a la fuente empresarial.
+message ValidationJob {
+  // Identificador opaco del trabajo.
+  string job_id = 1;
+  // Identificador opaco de la sesión de verificación.
+  string verification_id = 2;
+  // Código ISO 3166-1 alfa-3 del país emisor.
+  string issuing_country_alpha3 = 3;
+  // Código ISO 3166-1 alfa-3 del país solicitante.
+  string request_country_alpha3 = 4;
+  // Tipo documental del perfil.
+  DocumentType document_type = 5;
+  // Lista de comprobaciones que se solicita ejecutar.
+  repeated ValidationCapability requested_checks = 6;
+  // Datos de identidad transitorios de esta operación.
+  IdentityQuery identity = 7;
+  // Hora límite del trabajo en milisegundos desde la época Unix.
+  int64 deadline_unix_ms = 8;
+  // Número del intento al que pertenece la operación.
+  uint32 attempt_number = 9;
+  // Versión del esquema del mensaje.
+  string schema_version = 10;
+  // Identificador opaco de la empresa titular.
+  string tenant_id = 11;
+  // Identificador técnico para seguir la operación entre servicios.
+  string correlation_id = 12;
+  // Identificador del arrendamiento vigente del trabajo.
+  string lease_id = 13;
+  // Vencimiento del arrendamiento en milisegundos desde la época Unix.
+  int64 lease_expires_unix_ms = 14;
+}
+// Datos de entrada transitorios que necesita la fuente para consultar una identidad.
+message IdentityQuery {
+  // Número documental transitorio. Evita registrarlo o persistirlo.
+  string document_number = 1;
+  // Nombres de pila de la persona, si están disponibles.
+  string given_names = 2;
+  // Apellidos de la persona, si están disponibles.
+  string family_names = 3;
+}
+// Acuse de que el conector recibió el trabajo arrendado.
+message JobAcknowledgement {
+  // Identificador opaco del trabajo.
+  string job_id = 1;
+  // Identificador del arrendamiento vigente del trabajo.
+  string lease_id = 2;
+}
+// Señal de que el conector sigue activo y puede mantener su trabajo.
+message ConnectorHeartbeat {
+  // Identificador del conector empresarial.
+  string connector_id = 1;
+  // Identificador del trabajo que el conector atiende en ese momento.
+  string active_job_id = 2;
+  // Identificador del arrendamiento vigente del trabajo.
+  string lease_id = 3;
+}
+// Solicitud de cancelar un trabajo o arrendamiento.
+message JobCancellation {
+  // Identificador opaco del trabajo.
+  string job_id = 1;
+  // Código operativo que explica la acción sin incluir datos del titular.
+  string reason_code = 2;
+  // Identificador del arrendamiento vigente del trabajo.
+  string lease_id = 3;
+}
+// Acuse de que la plataforma aceptó el resultado del trabajo.
+message ResultAccepted {
+  // Identificador opaco del trabajo.
+  string job_id = 1;
+  // Identificador del arrendamiento vigente del trabajo.
+  string lease_id = 2;
+}
+// Acuse de que la plataforma aceptó la entrega del trabajo.
+message DeliveryAccepted {
+  // Identificador opaco del trabajo.
+  string job_id = 1;
+  // Identificador del arrendamiento vigente del trabajo.
+  string lease_id = 2;
+}
+// Confirmación de que la plataforma registró la conexión.
+message RegistrationAccepted {
+  // Identificador del conector empresarial.
+  string connector_id = 1;
+  // Versión del contrato que usa la conexión.
+  string contract_version = 2;
+}
+// Resultado individual de una comprobación solicitada.
+message ValidationCheck {
+  // Capacidad a la que corresponde este resultado.
+  ValidationCapability capability = 1;
+  // Estado normalizado de la comprobación o comparación descrita.
+  ValidationStatus status = 2;
+}
+// Datos opcionales de dirección provenientes de la fuente.
+message Address {
+  // Código ISO 3166-1 alfa-3 del país de la dirección.
+  optional string country_alpha3 = 1;
+  // Región o división administrativa de la dirección.
+  optional string region = 2;
+  // Ciudad de la dirección.
+  optional string city = 3;
+  // Municipio de la dirección.
+  optional string municipality = 4;
+  // Distrito de la dirección.
+  optional string district = 5;
+  // Dirección postal a nivel de vía.
+  optional string street_address = 6;
+  // Código postal.
+  optional string postal_code = 7;
+}
+// Datos de identidad transitorios comunicados por el conector o el extractor.
+message IdentityRecord {
+  // Nombres de pila de la persona, si están disponibles.
+  optional string given_names = 1;
+  // Apellidos de la persona, si están disponibles.
+  optional string family_names = 2;
+  // Fecha de nacimiento en formato AAAA-MM-DD.
+  optional string date_of_birth_iso = 3;
+  // Código ISO 3166-1 alfa-3 de la nacionalidad.
+  optional string nationality_alpha3 = 4;
+  // Fecha de emisión en formato AAAA-MM-DD.
+  optional string document_issued_at_iso = 5;
+  // Fecha de vencimiento en formato AAAA-MM-DD.
+  optional string document_expires_at_iso = 6;
+  // Dirección opcional que entregó el proveedor.
+  Address address = 7;
+}
+// Respuesta normalizada que el conector devuelve para un trabajo.
+message ValidationResult {
+  // Identificador opaco del trabajo.
+  string job_id = 1;
+  // Identificador opaco de la sesión de verificación.
+  string verification_id = 2;
+  // Estado normalizado de la comprobación o comparación descrita.
+  ValidationStatus status = 3;
+  // Comprobaciones admitidas o evaluadas, según el mensaje.
+  repeated ValidationCheck checks = 4;
+  // Datos de identidad transitorios de esta operación.
+  IdentityRecord identity = 5;
+  // Referencia opaca opcional a la evidencia de la fuente.
+  optional string evidence_reference = 6;
+  // Versión del esquema del mensaje.
+  string schema_version = 7;
+  // Identificador opaco de la empresa titular.
+  string tenant_id = 8;
+  // Identificador técnico para seguir la operación entre servicios.
+  string correlation_id = 9;
+  // Número del intento al que pertenece la operación.
+  uint32 attempt_number = 10;
+  // Identificador del arrendamiento vigente del trabajo.
+  string lease_id = 11;
+}
+
+// Indica que la plataforma no tiene un trabajo para entregar.
+message GatewayIdle {}
+
+// Observación OCR transitoria recibida por el conector empresarial.
+// Contiene datos extraídos; solo se entrega de forma transitoria y nunca se persiste.
+message DocumentScanned {
+  // Identificador opaco y deduplicable del evento.
+  string event_id = 1;
+  // Identificador opaco de la empresa titular.
+  string tenant_id = 2;
+  // Identificador opaco de la sesión de verificación.
+  string verification_id = 3;
+  // Identificador técnico para seguir la operación entre servicios.
+  string correlation_id = 4;
+  // Identificador opaco de la captura documental.
+  string capture_id = 5;
+  // Número del intento al que pertenece la operación.
+  uint32 attempt_number = 6;
+  // Código ISO 3166-1 alfa-3 del país emisor.
+  string issuing_country_alpha3 = 7;
+  // Tipo documental del perfil.
+  DocumentType document_type = 8;
+  // Número documental transitorio. Evita registrarlo o persistirlo.
+  optional string document_number = 9;
+  // Datos de identidad transitorios de esta operación.
+  IdentityRecord identity = 10;
+  // Versión del extractor que generó la observación.
+  string extraction_version = 11;
+  // Hora del evento en milisegundos desde la época Unix.
+  int64 occurred_at_unix_ms = 12;
+  // Etiquetas de clasificación que detectó la plataforma.
+  repeated string tags = 13;
+  // Versión de diseño del documento cuando pudo determinarse.
+  optional string layout_version = 14;
+  // El servidor comprobó el truncamiento de nombres adicionales del TD1 dominicano contra el frente.
+  bool given_names_truncated = 15;
+}
+// Acuse empresarial de la observación con atestación opcional.
+message DocumentObservationAcknowledgement {
+  // Identificador opaco y deduplicable del evento.
+  string event_id = 1;
+  // Indica que el conector terminó de procesar la observación.
+  bool processed = 2;
+  // Datos transitorios que confirmó o devolvió la fuente de la empresa.
+  DocumentIssuerAttestation attestation = 3;
+}
+// Resultado operativo que la plataforma asignó a la observación.
+message DocumentObservationAccepted {
+  // Identificador opaco y deduplicable del evento.
+  string event_id = 1;
+  // Estado normalizado de la comprobación o comparación descrita.
+  DocumentVerificationStatus status = 2;
+}
+// Resultados de comparación documental que entrega la plataforma.
+enum DocumentVerificationStatus {
+  // El resultado no fue especificado.
+  DOCUMENT_VERIFICATION_STATUS_UNSPECIFIED = 0;
+  // La comparación coincidió con la fuente empresarial.
+  DOCUMENT_VERIFICATION_STATUS_VERIFIED_AGAINST_SOURCE = 1;
+  // La observación no superó la comparación documental.
+  DOCUMENT_VERIFICATION_STATUS_NOT_VALID = 2;
+  // La comparación no estuvo disponible.
+  DOCUMENT_VERIFICATION_STATUS_UNAVAILABLE = 3;
+  // La observación quedó sin comprobación de la fuente.
+  DOCUMENT_VERIFICATION_STATUS_NOT_EVALUATED = 4;
+  // Se canceló el procesamiento de la observación.
+  DOCUMENT_VERIFICATION_STATUS_CANCELLED = 5;
+}
+// Respuesta normalizada de la fuente emisora que declara la empresa.
+// Los datos personales son transitorios y nunca se encolan en trabajos persistentes.
+message DocumentIssuerAttestation {
+  // Estado normalizado de la comprobación o comparación descrita.
+  ValidationStatus status = 1;
+  // Identificador de la fuente empresarial consultada.
+  string source = 2;
+  // Código ISO 3166-1 alfa-3 del país emisor.
+  string issuing_country_alpha3 = 3;
+  // Tipo documental del perfil.
+  DocumentType document_type = 4;
+  // Número documental transitorio. Evita registrarlo o persistirlo.
+  string document_number = 5;
+  // Datos de identidad transitorios de esta operación.
+  IdentityRecord identity = 6;
+}

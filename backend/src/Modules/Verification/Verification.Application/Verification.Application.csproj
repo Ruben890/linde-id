@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Verification.Domain/Verification.Domain.csproj" />
+    <ProjectReference Include="../../../Commons/Commons.Contracts/Commons.Contracts.csproj" />
+    <ProjectReference Include="../../../Commons/Commons.Application/Commons.Application.csproj" />
+    <PackageReference Include="FluentValidation" />
+  </ItemGroup>
+</Project>

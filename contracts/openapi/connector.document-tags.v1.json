@@ -1,0 +1,256 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Linde ID · Connector document tag catalog",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/v1/connector/document-tags/resolve": {
+      "post": {
+        "operationId": "ResolveDocumentTags",
+        "summary": "Validate the connector document policy against the active catalog",
+        "description": "Authenticated read-only resolution before the consuming host starts. Tags are catalog metadata, not proof of classification. Uses the globally configured API version (v1 by default).",
+        "security": [
+          {
+            "ConnectorBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 64,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64,
+                  "pattern": "^[a-z0-9._:-]+$"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Every requested tag exists and is active. No partial success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["value", "statusCode", "isSuccess"],
+                  "properties": {
+                    "value": {
+                      "type": "array",
+                      "maxItems": 64,
+                      "items": {
+                        "$ref": "#/components/schemas/DocumentTag"
+                      }
+                    },
+                    "statusCode": {
+                      "type": "integer",
+                      "enum": [200]
+                    },
+                    "isSuccess": {
+                      "type": "boolean",
+                      "enum": [true]
+                    },
+                    "code": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "retryable": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidTags"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "413": {
+            "description": "Request body exceeds 16 KiB.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/v1/scanner/verifications/{verificationId}/document-tags": {
+      "get": {
+        "operationId": "ReadCompanyScannerDocumentTags",
+        "summary": "Read the company configured document tags through the optional Connector HTTP module",
+        "description": "Hosted by the company API, not the platform host. RoutePrefix is configurable. Requires a valid session Bearer and ownership of the session by the configured company API key. Returns the resolved startup selection filtered by enabled Scanner document types; never connector credentials.",
+        "security": [
+          {
+            "ScannerBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "verificationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Configured document catalog with explicit sides. Cache-Control: no-store.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["value"],
+                  "properties": {
+                    "value": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 64,
+                      "items": {
+                        "$ref": "#/components/schemas/DocumentTag"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Session does not belong to the configured company."
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "ConnectorBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Rotating connector credential, scoped to company and environment."
+      },
+      "ScannerBearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Short lived session credential; not an API key or connector credential."
+      }
+    },
+    "schemas": {
+      "DocumentTag": {
+        "type": "object",
+        "required": ["id", "issuingCountryAlpha3", "documentType"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-z0-9._:-]+$"
+          },
+          "issuingCountryAlpha3": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "documentType": {
+            "type": "string",
+            "enum": ["NationalId", "Passport", "ResidencePermit", "DriverLicense"]
+          },
+          "side": {
+            "type": "string",
+            "enum": ["Unspecified", "Front", "Back"],
+            "default": "Unspecified",
+            "description": "Metadata from the catalog. Unspecified preserves older catalog compatibility but cannot enable Web classification."
+          }
+        }
+      },
+      "ProblemDetails": {
+        "type": "object",
+        "required": ["status", "title", "correlationId"],
+        "properties": {
+          "status": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "correlationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "retryable": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "responses": {
+      "InvalidTags": {
+        "description": "Malformed, repeated, unknown or disabled tags. ProblemDetails never echoes attempted values.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ProblemDetails"
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Invalid connector credential or suspended company.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ProblemDetails"
+            }
+          }
+        }
+      },
+      "Unavailable": {
+        "description": "Catalog could not be read. The SDK remains degraded and retries without starting the host.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ProblemDetails"
+            }
+          }
+        }
+      }
+    }
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Deployment origin; API route version is configured globally."
+    }
+  ]
+}

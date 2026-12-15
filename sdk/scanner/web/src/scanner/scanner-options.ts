@@ -1,0 +1,38 @@
+import type { ScannerUiOptions } from '../configuration/scanner-ui-options.js';
+import type { ResolvedAppReturnOptions } from '../navigation/app-return-options.js';
+import type { DocumentCaptureValidator } from '../classification/document-capture-validator.js';
+import type { ScannerTexts } from '../configuration/scanner-texts.js';
+import type { DeviceDetector } from '../device/device-detector.js';
+import type { ScannerCredential } from '../contracts/types.js';
+import type { CameraAdapter } from '../camera/camera-adapter.js';
+import type { CoreAdapter } from '../core/core-adapter.js';
+import type { DocumentProfile, QualityPolicy, Theme } from '../contracts/types.js';
+export interface ScannerOptions {
+  useDefaultUi?: boolean;
+  automaticCapture?: boolean;
+  automaticCaptureDelayMs?: number;
+  passportPhotoMaxMegabytes?: number;
+  manualCaptureRetry?: boolean;
+  requireBackTd1Lines?: boolean;
+  ui?: Readonly<ScannerUiOptions>;
+  documentNumber?: string;
+  documentNumberDeclared?: boolean;
+  documentCaptureValidator?: DocumentCaptureValidator;
+  documentSelectionConfirmed?: boolean;
+  appReturn?: ResolvedAppReturnOptions;
+  deviceDetector: DeviceDetector;
+  deviceDiagnostics?: boolean;
+  mobileUrl?: string;
+  pairingValidityMinutes?: number;
+  pairingProvider?: (profile: DocumentProfile, validityMinutes: number) => Promise<ScannerCredential>;
+  apiBaseUrl: string;
+  verificationId: string;
+  sessionToken: string;
+  camera: CameraAdapter;
+  core: CoreAdapter;
+  profile: DocumentProfile;
+  enabledDocuments?: readonly DocumentProfile[];
+  quality: QualityPolicy;
+  theme: Theme;
+  texts: ScannerTexts;
+}

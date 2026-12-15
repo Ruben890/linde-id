@@ -1,0 +1,74 @@
+name: Docker release
+
+on:
+  push:
+    branches: [LinID_aws, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      COMPOSE_BASE: infrastructure/docker/compose.external.yaml
+      COMPOSE_DATA: infrastructure/docker/compose.bundle.yaml
+      COMPOSE_SETTINGS: infrastructure/docker/deployment.env.example
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Validate and build application images
+        run: |
+          docker compose --env-file "$COMPOSE_SETTINGS" -f "$COMPOSE_BASE" config --quiet
+          docker compose --env-file "$COMPOSE_SETTINGS" -f "$COMPOSE_BASE" -f "$COMPOSE_DATA" config --quiet
+          docker compose --env-file "$COMPOSE_SETTINGS" -f "$COMPOSE_BASE" build --pull api admin-bff admin-portal
+
+      - name: Prepare standalone deployment archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=(docker compose --env-file "$COMPOSE_SETTINGS" -f "$COMPOSE_BASE")
+          full=("${base[@]}" -f "$COMPOSE_DATA")
+          "${full[@]}" pull postgres redis kafka
+
+          for variant in application full; do
+            output="artifacts/docker/$variant"
+            install -Dm644 README.md "$output/README.md"
+            install -Dm644 LICENSE "$output/LICENSE"
+            install -Dm644 LICENSE_NOTICE.txt "$output/LICENSE_NOTICE.txt"
+            install -Dm644 "$COMPOSE_SETTINGS" "$output/$COMPOSE_SETTINGS"
+            install -Dm644 "$COMPOSE_BASE" "$output/$COMPOSE_BASE"
+            listener=frontend/admin-portal/docker/tls/listener.conf
+            install -Dm644 "$listener" "$output/$listener"
+
+            compose=("${base[@]}")
+            if [[ "$variant" == full ]]; then
+              compose=("${full[@]}")
+              topic_script=infrastructure/docker/kafka/init-topics.sh
+              install -Dm644 "$COMPOSE_DATA" "$output/$COMPOSE_DATA"
+              install -Dm644 "$topic_script" "$output/$topic_script"
+            fi
+            images=$("${compose[@]}" config --images)
+            mapfile -t image_refs < <(printf '%s\n' "$images" | sort -u)
+            docker image save "${image_refs[@]}" | gzip -1 > "$output/images.tar.gz"
+          done
+
+      - name: Upload application-only deployment
+        uses: actions/upload-artifact@v4
+        with:
+          name: linde-application-linux-amd64-${{ github.sha }}
+          path: artifacts/docker/application/
+          if-no-files-found: error
+          compression-level: 0
+
+      - name: Upload full deployment
+        uses: actions/upload-artifact@v4
+        with:
+          name: linde-full-linux-amd64-${{ github.sha }}
+          path: artifacts/docker/full/
+          if-no-files-found: error
+          compression-level: 0

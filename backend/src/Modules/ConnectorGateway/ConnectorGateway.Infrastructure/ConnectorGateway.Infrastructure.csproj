@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <ItemGroup>
+    <InternalsVisibleTo Include="Unit.Tests" />
+    <ProjectReference Include="../../Company/Company.Infrastructure/Company.Infrastructure.csproj" />
+  <ProjectReference Include="../../Documents/Documents.Domain/Documents.Domain.csproj" />
+  <ProjectReference Include="../../../Commons/Commons.Contracts/Commons.Contracts.csproj" />
+  <ProjectReference Include="../../Verification/Verification.Domain/Verification.Domain.csproj" />
+  <ProjectReference Include="../ConnectorGateway.Application/ConnectorGateway.Application.csproj" />
+  <ProjectReference Include="../../../Commons/Commons.Infrastructure/Commons.Infrastructure.csproj" />
+  <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+  <PackageReference Include="Dapper" />
+  <PackageReference Include="StackExchange.Redis" />
+  <FrameworkReference Include="Microsoft.AspNetCore.App" />
+ </ItemGroup>
+</Project>

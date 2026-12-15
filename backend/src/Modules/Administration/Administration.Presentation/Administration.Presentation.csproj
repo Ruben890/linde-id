@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../Auth/Auth.Presentation/Auth.Presentation.csproj" />
+    <ProjectReference Include="../../Company/Company.Application/Company.Application.csproj" />
+    <ProjectReference Include="../Administration.Application/Administration.Application.csproj" />
+    <ProjectReference Include="../../../Commons/Commons.Presentation/Commons.Presentation.csproj" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+</Project>

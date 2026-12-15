@@ -1,0 +1,18 @@
+namespace Verification.Application.Enums.Validation;
+
+public enum SessionValidationCode
+{
+    KEY_REQUIRED,
+    KEY_TOO_LONG,
+    KEY_FORMAT,
+    TENANT_REQUIRED,
+    CORRELATION_REQUIRED,
+    LIFETIME_INVALID,
+    REFERENCE_REQUIRED,
+    REFERENCE_TOO_LONG,
+    REFERENCE_FORMAT,
+    VERIFICATION_REQUIRED,
+    VERSION_INVALID,
+    OPERATION_INVALID,
+    CALLER_REQUIRED,
+}

@@ -1,0 +1,46 @@
+{
+  "name": "@linde-id/scanner-web",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "pnpm --workspace-root run scanner:web:build",
+    "prepack": "pnpm --workspace-root run scanner:web:build --package"
+  },
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/scanner.js"
+    },
+    "./ui": {
+      "types": "./dist/types/ui/scanner-element.d.ts",
+      "import": "./dist/scanner-ui.js"
+    },
+    "./liveness": {
+      "types": "./dist/types/ui/liveness/liveness-panel.d.ts",
+      "import": "./dist/scanner-liveness.js"
+    },
+    "./liveness.css": "./dist/scanner-liveness.css"
+  },
+  "description": "Linde ID Scanner Web SDK with optional React UI Kit",
+  "dependencies": {
+    "eventsource-parser": "4.1.3",
+    "i18next": "27.2.11",
+    "ua-parser-js": "1.0.41"
+  },
+  "packageManager": "pnpm@11.1.1",
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/ua-parser-js": "0.7.39"
+  }
+}

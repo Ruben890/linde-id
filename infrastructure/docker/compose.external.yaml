@@ -1,0 +1,92 @@
+name: ${LINDE_COMPOSE_PROJECT_NAME:-linde-id-deployment}
+
+services:
+  api:
+    image: ${LINDE_API_IMAGE:-linde-id-api:deployment}
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/Dockerfile
+    env_file:
+      - path: ${LINDE_API_ENV_FILE:-./api.env}
+        required: false
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: https://0.0.0.0:8080
+      Kestrel__Certificates__Default__Path: /run/linde/api.pfx
+      Deployment__Environment: ${LINDE_DEPLOYMENT_ENVIRONMENT:-Production}
+      Processing__Role: ${LINDE_PROCESSING_ROLE:-Integrated}
+      Api__Version: ${LINDE_API_VERSION:-v1}
+      Secrets__Directory: /run/secrets
+      ConnectionStrings__Identity: ${LINDE_POSTGRES_CONNECTION:-}
+      Gateway__Redis: ${LINDE_REDIS_CONNECTION:-redis:6379,abortConnect=false}
+      Captures__KafkaBootstrapServers: ${LINDE_KAFKA_BOOTSTRAP_SERVERS:-kafka:19092}
+      Captures__LocalEmulator: 'false'
+      Captures__S3__Endpoint: ''
+      Captures__Container: ${LINDE_S3_BUCKET:?Set the private Amazon S3 bucket name}
+      Captures__S3__Region: ${LINDE_S3_REGION:?Set the Amazon S3 bucket region}
+      Documents__AwsRegion: ${LINDE_TEXTRACT_REGION:-us-east-1}
+    volumes:
+      - ${LINDE_API_SECRETS_DIR:?Set the API secrets directory}:/run/secrets:ro
+      - ${LINDE_API_CERT_FILE:?Set the API PFX certificate path}:/run/linde/api.pfx:ro
+      - ${LINDE_API_CA_FILE:?Set the API CA certificate path}:/run/linde/api-ca.pem:ro
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -ec
+        - |
+          printf 'GET /health/ready HTTP/1.1\r\nHost: api\r\nConnection: close\r\n\r\n' |
+            openssl s_client -quiet -verify_return_error -verify_hostname api \
+              -CAfile /run/linde/api-ca.pem -connect 127.0.0.1:8080 -servername api 2>/dev/null |
+            grep -q '^HTTP/1.1 200 '
+      interval: 5s
+      timeout: 4s
+      retries: 24
+
+  admin-bff:
+    image: ${LINDE_ADMIN_BFF_IMAGE:-linde-id-admin-bff:deployment}
+    build:
+      context: ../..
+      dockerfile: frontend/admin-portal/bff/Dockerfile
+    environment:
+      NODE_ENV: production
+      BFF_API_ORIGIN: https://api:8080
+      BFF_PUBLIC_ORIGIN: ${LINDE_ADMIN_ORIGIN:?Set the private HTTPS origin of Admin}
+      BFF_API_VERSION: ${LINDE_API_VERSION:-v1}
+      NODE_EXTRA_CA_CERTS: /run/linde/api-ca.pem
+    volumes:
+      - ${LINDE_API_CA_FILE:?Set the API CA certificate path}:/run/linde/api-ca.pem:ro
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - fetch('http://127.0.0.1:8080/health/live').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))
+      interval: 5s
+      timeout: 4s
+      retries: 12
+
+  admin-portal:
+    image: ${LINDE_ADMIN_IMAGE:-linde-id-admin:deployment}
+    build:
+      context: ../..
+      dockerfile: frontend/admin-portal/Dockerfile
+    ports:
+      - '${LINDE_ADMIN_BIND_ADDRESS:-127.0.0.1}:${LINDE_ADMIN_HTTPS_PORT:-8443}:8443'
+    environment:
+      BFF_UPSTREAM: http://admin-bff:8080
+    volumes:
+      - ../../frontend/admin-portal/docker/tls/listener.conf:/etc/nginx/linde-admin/tls/listener.conf:ro
+      - ${LINDE_ADMIN_CERT_FILE:?Set the Admin PEM certificate path}:/run/linde/admin/fullchain.pem:ro
+      - ${LINDE_ADMIN_KEY_FILE:?Set the Admin PEM key path}:/run/linde/admin/privkey.pem:ro
+    depends_on:
+      admin-bff:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8080/health/live']
+      interval: 5s
+      timeout: 4s
+      retries: 12

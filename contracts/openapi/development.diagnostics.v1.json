@@ -1,0 +1,100 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Linde ID · Private temporary capture diagnostics",
+    "version": "1.1.0",
+    "description": "Copias privadas temporales, desactivadas globalmente. Requiere activación explícita y tenant configurado. La configuración Grafana/Collector incluida es solo local y no se aplica a producción."
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "paths": {
+    "/v1/admin/diagnostics/captures/{tenantId}/{captureId}": {
+      "get": {
+        "operationId": "ReadDevelopmentCaptureSnapshot",
+        "summary": "Consultar una copia temporal de diagnóstico",
+        "security": [],
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "captureId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Copia inmutable vigente, frente/reverso, máximo 10 MiB, sin caché",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store, private"]
+                }
+              }
+            },
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "ProblemDetails sin datos privados",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "identity.v1.json#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "ProblemDetails sin datos privados",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "identity.v1.json#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "ProblemDetails sin datos privados",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "identity.v1.json#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "description": "Sin sesión Admin. La infraestructura debe restringir esta ruta a loopback o VPN; proteger Grafana por sí solo no protege la API. Requiere diagnóstico habilitado y tenant configurado. HTTPS salvo loopback en Development. Retención predeterminada 30 días configurable; enlace vencido o diagnóstico desactivado devuelve 404. La limpieza elimina la copia separada sin modificar el original. operationId conservado por compatibilidad."
+      }
+    }
+  }
+}

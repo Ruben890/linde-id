@@ -1,0 +1,1054 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Linde ID · Company workspace administration",
+    "version": "1.0.0",
+    "description": "Cookie-authenticated management for a single-company installation."
+  },
+  "servers": [
+    {
+      "url": "https://identity.example.invalid"
+    }
+  ],
+  "security": [
+    {
+      "PanelCookie": []
+    }
+  ],
+  "paths": {
+    "/v1/admin/workspace/installation": {
+      "get": {
+        "operationId": "GetWorkspaceInstallation",
+        "summary": "Devuelve los datos de la empresa configurada para esta instalación",
+        "responses": {
+          "200": {
+            "description": "Perfil de la instalación para administradores",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "name": { "type": "string" },
+                        "address": { "type": "string" },
+                        "website": { "type": "string" }
+                      },
+                      "required": ["name", "address", "website"]
+                    }
+                  },
+                  "required": ["value"]
+                }
+              }
+            }
+          },
+          "401": { "description": "Sesión requerida" },
+          "403": { "description": "Acceso de administrador requerido" }
+        }
+      }
+    },
+
+    "/v1/admin/workspace": {
+      "get": {
+        "operationId": "ListWorkspaceEnvironments",
+        "summary": "List Workspace Environments",
+        "description": "Requires a panel session and the permissions granted for the environment.",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "companyName": {
+                          "type": "string"
+                        },
+                        "environments": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "appId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "environment": {
+                                "type": "string",
+                                "enum": ["Development", "QA", "Production"]
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["id", "appId", "environment", "name"]
+                          }
+                        }
+                      },
+                      "required": ["companyName", "environments"]
+                    }
+                  },
+                  "required": ["value"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or CSRF token."
+          },
+          "401": {
+            "description": "Panel session required."
+          },
+          "403": {
+            "description": "Administrator permission required."
+          },
+          "404": {
+            "description": "Resource missing or outside the caller’s scope."
+          },
+          "409": {
+            "description": "Resource conflict."
+          }
+        }
+      }
+    },
+    "/v1/admin/workspace/environments/{id}/permissions": {
+      "get": {
+        "operationId": "GetWorkspacePermissions",
+        "summary": "Get Workspace Permissions",
+        "description": "Requires a panel session and the permissions granted for the environment.",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 15,
+                      "description": "Bitmask: list variable names (1), write (2), reveal (4), copy (8)."
+                    }
+                  },
+                  "required": ["value"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or CSRF token."
+          },
+          "401": {
+            "description": "Panel session required."
+          },
+          "403": {
+            "description": "Administrator permission required."
+          },
+          "404": {
+            "description": "Resource missing or outside the caller’s scope."
+          },
+          "409": {
+            "description": "Resource conflict."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/admin/workspace/environments/{id}/variables": {
+      "get": {
+        "operationId": "ListWorkspaceVariableNames",
+        "summary": "List Workspace Variable Names",
+        "description": "Requires a panel session and the permissions granted for the environment.",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,99}$"
+                      }
+                    }
+                  },
+                  "required": ["value"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or CSRF token."
+          },
+          "401": {
+            "description": "Panel session required."
+          },
+          "403": {
+            "description": "Administrator permission required."
+          },
+          "404": {
+            "description": "Resource missing or outside the caller’s scope."
+          },
+          "409": {
+            "description": "Resource conflict."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "SaveWorkspaceVariable",
+        "summary": "Save Workspace Variable",
+        "description": "Requires a panel session and the permissions granted for the environment.",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": ["value"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or CSRF token."
+          },
+          "401": {
+            "description": "Panel session required."
+          },
+          "403": {
+            "description": "Administrator permission required."
+          },
+          "404": {
+            "description": "Resource missing or outside the caller’s scope."
+          },
+          "409": {
+            "description": "Resource conflict."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,99}$"
+                  },
+                  "value": {
+                    "type": "string",
+                    "maxLength": 8192
+                  }
+                },
+                "required": ["name", "value"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/workspace/environments/{id}/variables/view": {
+      "post": {
+        "operationId": "ViewWorkspaceVariableValue",
+        "summary": "View Workspace Variable Value",
+        "description": "Requires a panel session and the permissions granted for the environment.",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["value"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or CSRF token."
+          },
+          "401": {
+            "description": "Panel session required."
+          },
+          "403": {
+            "description": "Administrator permission required."
+          },
+          "404": {
+            "description": "Resource missing or outside the caller’s scope."
+          },
+          "409": {
+            "description": "Resource conflict."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,99}$"
+                  }
+                },
+                "required": ["name"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/workspace/environments/{id}/variables/copy": {
+      "post": {
+        "operationId": "CopyWorkspaceVariableValue",
+        "summary": "Copy Workspace Variable Value",
+        "description": "Requires a panel session and the permissions granted for the environment.",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["value"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or CSRF token."
+          },
+          "401": {
+            "description": "Panel session required."
+          },
+          "403": {
+            "description": "Administrator permission required."
+          },
+          "404": {
+            "description": "Resource missing or outside the caller’s scope."
+          },
+          "409": {
+            "description": "Resource conflict."
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,99}$"
+                  }
+                },
+                "required": ["name"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/workspace/management": {
+      "get": {
+        "operationId": "GetWorkspaceMembership",
+        "summary": "Get Workspace Membership",
+        "description": "Requires the company administrator role.",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "object",
+                      "properties": {
+                        "roles": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "name": {
+                                "type": "string",
+                                "maxLength": 80
+                              },
+                              "permissions": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 15,
+                                "description": "Bitmask: list variable names (1), write (2), reveal (4), copy (8)."
+                              },
+                              "defaultEnvironment": {
+                                "type": "string",
+                                "enum": ["Development", "QA", "Production"],
+                                "nullable": true
+                              }
+                            },
+                            "required": ["id", "name", "permissions"]
+                          }
+                        },
+                        "users": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "username": {
+                                "type": "string"
+                              }
+                            },
+                            "required": ["id", "username"]
+                          }
+                        },
+                        "grants": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "userId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "roleId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "environmentId": {
+                                "type": "string",
+                                "format": "uuid"
+                              }
+                            },
+                            "required": ["userId", "roleId", "environmentId"]
+                          }
+                        }
+                      },
+                      "required": ["roles", "users", "grants"]
+                    }
+                  },
+                  "required": ["value"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or CSRF token."
+          },
+          "401": {
+            "description": "Panel session required."
+          },
+          "403": {
+            "description": "Administrator permission required."
+          },
+          "404": {
+            "description": "Resource missing or outside the caller’s scope."
+          },
+          "409": {
+            "description": "Resource conflict."
+          }
+        }
+      }
+    },
+    "/v1/admin/workspace/management/roles": {
+      "post": {
+        "operationId": "CreateWorkspaceRole",
+        "summary": "Create Workspace Role",
+        "description": "Requires the company administrator role.",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": ["value"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or CSRF token."
+          },
+          "401": {
+            "description": "Panel session required."
+          },
+          "403": {
+            "description": "Administrator permission required."
+          },
+          "404": {
+            "description": "Resource missing or outside the caller’s scope."
+          },
+          "409": {
+            "description": "Resource conflict."
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "permissions": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 15,
+                    "description": "Bitmask: list variable names (1), write (2), reveal (4), copy (8)."
+                  },
+                  "defaultEnvironment": {
+                    "type": "string",
+                    "enum": ["Development", "QA", "Production"],
+                    "nullable": true
+                  }
+                },
+                "required": ["name", "permissions"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/workspace/management/users": {
+      "post": {
+        "operationId": "CreateWorkspaceUser",
+        "summary": "Create Workspace User",
+        "description": "Requires the company administrator role.",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": ["value"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or CSRF token."
+          },
+          "401": {
+            "description": "Panel session required."
+          },
+          "403": {
+            "description": "Administrator permission required."
+          },
+          "404": {
+            "description": "Resource missing or outside the caller’s scope."
+          },
+          "409": {
+            "description": "Resource conflict."
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "username": {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 12,
+                    "maxLength": 128,
+                    "format": "password"
+                  }
+                },
+                "required": ["username", "password"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/workspace/management/grants": {
+      "post": {
+        "operationId": "AssignWorkspaceRole",
+        "summary": "Assign Workspace Role",
+        "description": "Requires the company administrator role.",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": ["value"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or CSRF token."
+          },
+          "401": {
+            "description": "Panel session required."
+          },
+          "403": {
+            "description": "Administrator permission required."
+          },
+          "404": {
+            "description": "Resource missing or outside the caller’s scope."
+          },
+          "409": {
+            "description": "Resource conflict."
+          }
+        },
+        "parameters": [
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "userId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "roleId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "appId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "environmentId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "nullable": true
+                  }
+                },
+                "required": ["userId", "roleId", "appId"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/workspace/management/grants/{userId}/{environmentId}/revoke": {
+      "post": {
+        "operationId": "RevokeWorkspaceRole",
+        "summary": "Revoke Workspace Role",
+        "description": "Requires the company administrator role.",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": ["value"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or CSRF token."
+          },
+          "401": {
+            "description": "Panel session required."
+          },
+          "403": {
+            "description": "Administrator permission required."
+          },
+          "404": {
+            "description": "Resource missing or outside the caller’s scope."
+          },
+          "409": {
+            "description": "Resource conflict."
+          }
+        },
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "environmentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/admin/workspace/management/apps/{appId}/environments": {
+      "post": {
+        "operationId": "EnableWorkspaceEnvironment",
+        "summary": "Enable Workspace Environment",
+        "description": "Requires the company administrator role.",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "enum": ["no-store"]
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": ["value"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or CSRF token."
+          },
+          "401": {
+            "description": "Panel session required."
+          },
+          "403": {
+            "description": "Administrator permission required."
+          },
+          "404": {
+            "description": "Resource missing or outside the caller’s scope."
+          },
+          "409": {
+            "description": "Resource conflict."
+          }
+        },
+        "parameters": [
+          {
+            "name": "appId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "environment": {
+                    "type": "string",
+                    "enum": ["Development", "QA", "Production"]
+                  }
+                },
+                "required": ["environment"]
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "PanelCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "PlatformAdmin"
+      }
+    }
+  }
+}

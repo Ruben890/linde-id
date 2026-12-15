@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <InternalsVisibleTo Include="Unit.Tests" />
+    <InternalsVisibleTo Include="Integration.Tests" />
+    <ProjectReference Include="../Documents.Application/Documents.Application.csproj" />
+    <ProjectReference Include="../../../Commons/Commons.Infrastructure/Commons.Infrastructure.csproj" />
+    <ProjectReference Include="../../../../../contracts/Connector.Contracts/Connector.Contracts.csproj" />
+    <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
+    <PackageReference Include="MRZCodeParser" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+</Project>

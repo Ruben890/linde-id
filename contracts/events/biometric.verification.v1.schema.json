@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://identity.invalid/events/biometric.verification.v1.schema.json",
+  "title": "biometric.verification.v1 draft metadata envelope",
+  "description": "Phase 0 metadata draft only. No outcome payload, PII, images, URLs or embeddings.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "eventId",
+    "tenantId",
+    "verificationId",
+    "correlationId",
+    "schemaVersion",
+    "eventType",
+    "occurredAt"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "verificationId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "correlationId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "schemaVersion": {
+      "const": "1.0"
+    },
+    "eventType": {
+      "const": "biometric.verification.v1"
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "captureId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "attemptNumber": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "blobId": {
+      "type": "string",
+      "format": "uuid"
+    }
+  }
+}

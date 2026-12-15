@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://identity.invalid/events/document.quality.v1.schema.json",
+  "title": "document.quality.v1 draft metadata envelope",
+  "description": "Phase 2 quality result metadata; emitted only by trusted producers. NONE means quality accepted, never identity verified. No PII or object URL.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "eventId",
+    "tenantId",
+    "verificationId",
+    "correlationId",
+    "schemaVersion",
+    "eventType",
+    "occurredAt",
+    "captureId",
+    "attemptNumber",
+    "blobId",
+    "reason"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "verificationId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "correlationId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "schemaVersion": {
+      "const": "1.0"
+    },
+    "eventType": {
+      "const": "document.quality.v1"
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "captureId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "attemptNumber": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "blobId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "reason": {
+      "type": "string",
+      "enum": ["NONE", "IMAGE_BLUR", "IMAGE_GLARE", "DOCUMENT_CROPPED"]
+    }
+  }
+}

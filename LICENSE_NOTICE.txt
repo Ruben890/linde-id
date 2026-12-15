@@ -1,0 +1,5 @@
+Linde ID se distribuye bajo la licencia MIT incluida en LICENSE.
+Las dependencias de terceros conservan sus propias licencias y avisos.
+
+EFCore.BulkExtensions.PostgreSql se distribuye bajo los términos de su licencia:
+https://github.com/borisdj/EFCore.BulkExtensions/blob/master/LICENSE.txt

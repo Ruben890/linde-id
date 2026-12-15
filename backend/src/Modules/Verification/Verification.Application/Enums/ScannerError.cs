@@ -1,0 +1,3 @@
+namespace Verification.Application.Enums;
+
+public enum ScannerError { GRANT_INVALID, GRANT_EXPIRED, PAIRING_ALREADY_USED, SESSION_UNAVAILABLE, IDEMPOTENCY_CONFLICT }

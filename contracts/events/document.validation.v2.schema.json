@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://identity.invalid/events/document.validation.v2.schema.json",
+  "title": "document.validation.v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "eventId",
+    "eventType",
+    "schemaVersion",
+    "tenantId",
+    "verificationId",
+    "correlationId",
+    "occurredAt",
+    "producer",
+    "payload",
+    "causationId"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "format": "uuid",
+      "not": {
+        "const": "00000000-0000-0000-0000-000000000000"
+      }
+    },
+    "eventType": {
+      "const": "document.validation.v2"
+    },
+    "schemaVersion": {
+      "const": "2.0"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid",
+      "not": {
+        "const": "00000000-0000-0000-0000-000000000000"
+      }
+    },
+    "verificationId": {
+      "type": "string",
+      "format": "uuid",
+      "not": {
+        "const": "00000000-0000-0000-0000-000000000000"
+      }
+    },
+    "correlationId": {
+      "type": "string",
+      "format": "uuid",
+      "not": {
+        "const": "00000000-0000-0000-0000-000000000000"
+      }
+    },
+    "causationId": {
+      "type": "string",
+      "format": "uuid",
+      "not": {
+        "const": "00000000-0000-0000-0000-000000000000"
+      }
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "(?:Z|\\+00:00)$"
+    },
+    "producer": {
+      "type": "string",
+      "pattern": "^[a-z0-9.-]{1,64}$"
+    },
+    "traceParent": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{2}-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$"
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "captureId",
+        "attemptNumber",
+        "blobId",
+        "sourceEventId",
+        "extraction",
+        "delivery",
+        "outcome"
+      ],
+      "properties": {
+        "captureId": {
+          "type": "string",
+          "format": "uuid",
+          "not": {
+            "const": "00000000-0000-0000-0000-000000000000"
+          }
+        },
+        "attemptNumber": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "blobId": {
+          "type": "string",
+          "format": "uuid",
+          "not": {
+            "const": "00000000-0000-0000-0000-000000000000"
+          }
+        },
+        "sourceEventId": {
+          "type": "string",
+          "format": "uuid",
+          "not": {
+            "const": "00000000-0000-0000-0000-000000000000"
+          }
+        },
+        "extraction": {
+          "enum": ["Inconclusive", "CoherentMrz", "Failed", "Cancelled", "CoherentText"]
+        },
+        "delivery": {
+          "enum": ["NotAttempted", "Delivered", "NotDelivered", "Cancelled"]
+        },
+        "outcome": {
+          "enum": [
+            "OcrInconclusive",
+            "IssuerNotVerified",
+            "VerifiedAgainstSource",
+            "NotValid",
+            "Unavailable",
+            "Cancelled"
+          ]
+        }
+      }
+    }
+  }
+}

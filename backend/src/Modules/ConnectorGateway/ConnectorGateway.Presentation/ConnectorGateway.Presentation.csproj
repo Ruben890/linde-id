@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <ItemGroup>
+  <ProjectReference Include="../ConnectorGateway.Application/ConnectorGateway.Application.csproj" />
+  <ProjectReference Include="../../../Commons/Commons.Presentation/Commons.Presentation.csproj" />
+  <PackageReference Include="Grpc.AspNetCore" />
+  <FrameworkReference Include="Microsoft.AspNetCore.App" />
+ </ItemGroup>
+</Project>
