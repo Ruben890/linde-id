@@ -16,7 +16,7 @@ El ejemplo comprueba una cédula dominicana. `IAuthorizedIssuerClient` represent
 
 ## Instala los paquetes en un host .NET 10
 
-Crea un worker .NET 10. NuGet instala `LindeId.Connector.Contracts` automáticamente. [Configura tu Gateway](/inicio/descargas/#dominio-por-instancia) antes de arrancar el servicio.
+Crea un worker .NET 10. NuGet instala `LindeId.Connector.Contracts` automáticamente. [Configura el SDK de .NET en `appsettings.json`](/inicio/descargas/#gateway-de-net) antes de arrancar el servicio.
 
 <Code
   lang="sh"
@@ -25,7 +25,25 @@ Crea un worker .NET 10. NuGet instala `LindeId.Connector.Contracts` automáticam
 
 Usa un nombre de proyecto diferente de `LindeId.Connector` y `LindeId.Connector.Contracts`. NuGet considera esos identificadores sin distinguir mayúsculas y minúsculas. Si el proyecto coincide con un paquete, devuelve `NU1108`.
 
-Obtén el [Tenant ID y la credencial del Conector en Admin](/conector/credenciales-admin/). Solicita al operador el origen HTTPS del Gateway del entorno de prueba. Inyecta `Connector__Gateway`, `Connector__Id` y `Connector__Token` en el proceso del worker. El transporte predeterminado es gRPC. Configura `Connector__Transport=Rest` si el operador habilitó long polling en el origen que te entregó.
+## Configura el worker
+
+En el `appsettings.json` del worker, sustituye ambos UUID de ejemplo por el [Tenant ID y el ID del conector de Admin](/conector/credenciales-admin/). Usa el origen HTTPS del Gateway de ese entorno. Cambia `Transport` a `Rest` si el operador ofrece long polling.
+
+```json title="appsettings.json"
+{
+  "Issuer": {
+    "TenantId": "00000000-0000-0000-0000-000000000002"
+  },
+  "Connector": {
+    "Id": "00000000-0000-0000-0000-000000000001",
+    "Gateway": "https://gateway.example.org",
+    "ApiVersion": "v1",
+    "Transport": "Grpc"
+  }
+}
+```
+
+Carga `Connector:Token` desde el proveedor de secretos del servidor antes de registrar el SDK. Mantén el token fuera del archivo. El adaptador de ejemplo usa `Issuer:TenantId` para comprobar la organización.
 
 ## 1. Consulta al emisor
 
@@ -128,21 +146,26 @@ public sealed class DominicanIssuerMapper : IDocumentIssuerMapper<IssuerIdentity
 
 ## 3. Registra el adaptador y comprueba el servicio
 
-En `Program.cs`, usa el `builder` del worker y registra tu implementación de `IAuthorizedIssuerClient`. Configura `Issuer__TenantId` con el identificador de organización del entorno de prueba. El SDK requiere registrar un observador para activar la recepción de documentos. Este ejemplo registra la recepción sin incluir datos del documento.
+En `Program.cs`, registra tu implementación de `IAuthorizedIssuerClient` en los servicios del worker. Pasa la configuración completa a `AddLindeIdConnector`. El SDK lee la sección `Connector`. El observador activa la recepción de documentos y registra cada aviso sin incluir datos del documento.
 
-```csharp
+```csharp title="Program.cs"
 using LindeId.Connector.Composition;
+
+var builder = Host.CreateApplicationBuilder(args);
+// Registra aquí el proveedor de secretos y tu implementación de IAuthorizedIssuerClient.
 
 if (!Guid.TryParse(builder.Configuration["Issuer:TenantId"], out var tenantId) ||
     tenantId == Guid.Empty)
 {
-    throw new InvalidOperationException("Configura Issuer__TenantId con el Tenant ID que muestra Admin.");
+    throw new InvalidOperationException("Configura Issuer:TenantId con el Tenant ID que muestra Admin.");
 }
 
 builder.Services.AddSingleton(new IssuerCompany(tenantId));
 builder.Services.AddLindeIdConnector(builder.Configuration)
     .AddDocumentObserver<IssuerDocumentObserver>()
     .AddDocumentIssuer<IssuerIdentity?, DominicanIssuerAdapter, DominicanIssuerMapper>();
+
+await builder.Build().RunAsync();
 ```
 
 ```csharp title="IssuerDocumentObserver.cs"

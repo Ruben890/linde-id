@@ -17,8 +17,8 @@ el adaptador del ejemplo para aceptar solicitudes de ese entorno.
 
 <img src="/admin-setup/tenant-id.webp" alt="Detalle de una app en Admin con el ID de la app, el entorno QA y el Tenant ID en campos separados." width="1000" height="784" decoding="async">
 
-En el worker de ejemplo, asigna ese UUID a `Issuer__TenantId`. ASP.NET Core convierte los dos guiones bajos
-en `:`, por lo que el código lee `builder.Configuration["Issuer:TenantId"]`. `IssuerCompany` guarda el UUID
+En el `appsettings.json` del worker, asigna ese UUID a `TenantId` dentro de la sección `Issuer`.
+El código lee `builder.Configuration["Issuer:TenantId"]`. `IssuerCompany` guarda el UUID
 para que el adaptador lo compare con `document.TenantId`. Ese ajuste pertenece al adaptador de ejemplo.
 
 ## Generar la API key del Scanner
@@ -32,7 +32,7 @@ para que el adaptador lo compare con `document.TenantId`. Ese ajuste pertenece a
 
 <img src="/admin-setup/api-key-copiar.webp" alt="Lista de API keys en QA con la acción Copiar clave junto a la credencial emitida. El secreto permanece oculto." width="1000" height="834" loading="lazy" decoding="async">
 
-Para Standalone, Embedded o Headless con Scanner HTTP, el backend usa esa clave en `ScannerHttp__ApiKey`.
+Para Standalone, Embedded o Headless con Scanner HTTP, el backend usa esa clave en `ScannerHttp:ApiKey`.
 El navegador recibe una credencial de captura temporal emitida por el backend.
 
 ## Crear la credencial del Conector
@@ -45,15 +45,17 @@ el worker que atiende consultas al emisor. El Gateway debe estar habilitado en e
 
 ## Dónde va cada valor
 
-| Valor                           | De dónde sale                                                                                        | Dónde se configura                                                                                                                                  |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| UUID del entorno                | **Tenant ID** en el detalle de Admin.                                                                | `Issuer__TenantId` en el worker del [ejemplo de Conector](/conector/ejemplo/).                                                                      |
-| API key de verificación         | **API keys → Copiar clave** en Admin.                                                                | `ScannerHttp__ApiKey` en los secretos del backend ASP.NET Core que sirve al Scanner.                                                                |
-| Origen de la API                | **API del entorno** en Admin cuando aparece, o el origen que te entrega el operador.                 | `ScannerHttp__Gateway` en ese backend, por ejemplo `https://qa.linde.example`. Configura la versión en `ScannerHttp__ApiVersion`, por ejemplo `v1`. |
-| URL pública del Scanner         | Origen de Linde ID accesible al navegador más la versión, por ejemplo `https://qa.linde.example/v1`. | `builder.apiBaseUrl(...)` en el SDK Web. En el ejemplo Standalone, el backend entrega esa URL mediante la configuración pública.                    |
-| ID del Conector                 | Columna **Conector** en Admin.                                                                       | `Connector__Id` en el worker.                                                                                                                       |
-| Token del Conector              | **Conectores → Copiar token** en Admin.                                                              | `Connector__Token` en los secretos del worker.                                                                                                      |
-| Origen del Gateway del Conector | El operador del entorno proporciona la URL y el transporte habilitado.                               | `Connector__Gateway` en el worker. gRPC es el predeterminado. Usa `Connector__Transport=Rest` si el operador habilitó REST long polling.            |
+[Configura el SDK de .NET en `appsettings.json`](/inicio/descargas/#gateway-de-net). La notación `Sección:Clave` indica dónde se lee cada valor. Guarda los tokens y las claves de API en el proveedor de secretos.
+
+| Valor                           | De dónde sale                                                                                        | Dónde se configura                                                                                                                                |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| UUID del entorno                | **Tenant ID** en el detalle de Admin.                                                                | `Issuer:TenantId` en el worker del [ejemplo de Conector](/conector/ejemplo/).                                                                     |
+| API key de verificación         | **API keys → Copiar clave** en Admin.                                                                | `ScannerHttp:ApiKey` en los secretos del backend ASP.NET Core que sirve al Scanner.                                                               |
+| Origen de la API                | **API del entorno** en Admin cuando aparece, o el origen que te entrega el operador.                 | `ScannerHttp:Gateway` en ese backend, por ejemplo `https://qa.linde.example`. Configura la versión en `ScannerHttp:ApiVersion`, por ejemplo `v1`. |
+| URL pública del Scanner         | Origen de Linde ID accesible al navegador más la versión, por ejemplo `https://qa.linde.example/v1`. | `builder.apiBaseUrl(...)` en el SDK Web. En el ejemplo Standalone, el backend entrega esa URL mediante la configuración pública.                  |
+| ID del Conector                 | Columna **Conector** en Admin.                                                                       | `Connector:Id` en el worker.                                                                                                                      |
+| Token del Conector              | **Conectores → Copiar token** en Admin.                                                              | `Connector:Token` en los secretos del worker.                                                                                                     |
+| Origen del Gateway del Conector | El operador del entorno proporciona la URL y el transporte habilitado.                               | `Connector:Gateway` en el worker. gRPC es el predeterminado. Usa `Rest` en `Connector:Transport` si el operador habilitó REST long polling.       |
 
 Las credenciales del emisor se configuran en el cliente autorizado de tu organización. Si mantienes Scanner HTTP y
 el Conector en el mismo proceso, conserva las secciones independientes `ScannerHttp`, `Connector` e `Issuer`.

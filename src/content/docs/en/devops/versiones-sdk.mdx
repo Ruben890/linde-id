@@ -12,7 +12,7 @@ WASM Core is included in Scanner Web. Both .NET Connector NuGet packages use the
 ## HTTP headers
 
 Image tags identify deployments. Coordinate `Api__Version`, `BFF_API_VERSION`,
-`ScannerHttp__ApiVersion`, and `Connector__ApiVersion` for the relevant HTTP routes.
+`ScannerHttp:ApiVersion`, and `Connector:ApiVersion` for the relevant HTTP routes.
 
 | Request                                   | Headers                                                               |
 | ----------------------------------------- | --------------------------------------------------------------------- |
@@ -23,4 +23,4 @@ Image tags identify deployments. Coordinate `Api__Version`, `BFF_API_VERSION`,
 | Optimistic writes                         | Send the latest `ETag` in `If-Match` where required.                  |
 
 Use `Content-Type: application/json` for JSON bodies. The outgoing Connector handles transport
-authentication with `Connector__Id` and `Connector__Token`.
+authentication with `Connector:Id` and `Connector:Token`.

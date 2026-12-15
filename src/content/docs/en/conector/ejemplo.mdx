@@ -16,16 +16,32 @@ and credentials in its own infrastructure.
 
 ## Install the packages and get credentials
 
-Create a .NET 10 worker. NuGet installs `LindeId.Connector.Contracts` automatically. [Configure your Gateway](/en/inicio/descargas/#domain-per-deployment) before starting the service.
+Create a .NET 10 worker. NuGet installs `LindeId.Connector.Contracts` automatically. [Configure the .NET SDK in `appsettings.json`](/en/inicio/descargas/#net-gateway) before starting the service.
 
 <Code
   lang="sh"
   code={`dotnet new worker -n IssuerBridge --framework net10.0 --no-restore\ncd IssuerBridge\ndotnet add package LindeId.Connector --version ${sdkVersions.connector}`}
 />
 
-Get the environment's Tenant ID, connector ID, and token from [Admin](/en/conector/credenciales-admin/).
-Configure `Issuer__TenantId`, `Connector__Id`, `Connector__Token`, and `Connector__Gateway` in the worker.
-The Gateway's default transport is gRPC. Use `Connector__Transport=Rest` only when the operator exposes REST long polling.
+## Configure the worker
+
+In the worker’s `appsettings.json`, replace both sample IDs with the [tenant ID and connector ID from Admin](/en/conector/credenciales-admin/). Set `Gateway` to the HTTPS origin for that environment. Use `Rest` if your operator exposes REST long polling.
+
+```json title="appsettings.json"
+{
+  "Issuer": {
+    "TenantId": "00000000-0000-0000-0000-000000000002"
+  },
+  "Connector": {
+    "Id": "00000000-0000-0000-0000-000000000001",
+    "Gateway": "https://gateway.example.org",
+    "ApiVersion": "v1",
+    "Transport": "Grpc"
+  }
+}
+```
+
+Load `Connector:Token` from the server’s secret provider before registering the SDK. Keep the token out of the file. The example adapter uses `Issuer:TenantId` to check the organization.
 
 ## Query the authorized issuer
 
@@ -127,21 +143,26 @@ public sealed class DominicanIssuerMapper : IDocumentIssuerMapper<IssuerIdentity
 
 ## Register the observer and adapter
 
-Register your `IAuthorizedIssuerClient` implementation with dependency injection before starting the host.
+Register your `IAuthorizedIssuerClient` implementation with the worker services. Pass the full configuration to `AddLindeIdConnector`. The SDK selects the `Connector` section.
 
-```csharp
+```csharp title="Program.cs"
 using LindeId.Connector.Composition;
+
+var builder = Host.CreateApplicationBuilder(args);
+// Register the secret provider and your IAuthorizedIssuerClient implementation here.
 
 if (!Guid.TryParse(builder.Configuration["Issuer:TenantId"], out var tenantId) ||
     tenantId == Guid.Empty)
 {
-    throw new InvalidOperationException("Configura Issuer__TenantId con el Tenant ID que muestra Admin.");
+    throw new InvalidOperationException("Set Issuer:TenantId to the tenant ID shown in Admin.");
 }
 
 builder.Services.AddSingleton(new IssuerCompany(tenantId));
 builder.Services.AddLindeIdConnector(builder.Configuration)
     .AddDocumentObserver<IssuerDocumentObserver>()
     .AddDocumentIssuer<IssuerIdentity?, DominicanIssuerAdapter, DominicanIssuerMapper>();
+
+await builder.Build().RunAsync();
 ```
 
 ```csharp title="IssuerDocumentObserver.cs"

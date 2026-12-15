@@ -43,8 +43,10 @@ Los valores `VITE_*` se incorporan al código público. En ellos solo van valore
 
 ## Conector .NET
 
-- `Connector__Gateway`: obligatorio, URL del host de gRPC o REST.
-- `Connector__Id` y `Connector__Token`: identidad y secreto emitidos para el conector.
-- `Connector__ApiVersion` y `Connector__AllowLoopbackHttp`: versión de API y excepción HTTP de loopback para desarrollo.
-- `Connector__QueryTimeoutSeconds`, `ExchangeTimeoutSeconds`, `CountriesTimeoutSeconds`, `ConnectionLifetimeSeconds`, `DocumentTagsTimeoutSeconds` y `DocumentTagsRetrySeconds`: todos se usan con prefijo `Connector__` y controlan los plazos de consultas, transporte, catálogo o clasificación.
-- `ScannerHttp__Gateway`: obligatorio al activar el módulo HTTP optativo. El host consumidor carga su configuración y sus secretos.
+[Configura el SDK de .NET en `appsettings.json`](/inicio/descargas/#gateway-de-net) y pasa `builder.Configuration` al registrarlo. Cada ruta `Sección:Clave` corresponde a una propiedad dentro de esa sección. Carga `Connector:Token` y `ScannerHttp:ApiKey` desde un proveedor de secretos.
+
+- `Connector:Gateway`: obligatorio, URL del host de gRPC o REST.
+- `Connector:Id` y `Connector:Token`: identidad y secreto emitidos para el conector.
+- `Connector:ApiVersion` y `Connector:AllowLoopbackHttp`: versión de API y excepción HTTP de loopback para desarrollo.
+- `Connector:QueryTimeoutSeconds`, `ExchangeTimeoutSeconds`, `CountriesTimeoutSeconds`, `ConnectionLifetimeSeconds`, `DocumentTagsTimeoutSeconds` y `DocumentTagsRetrySeconds`: todos pertenecen a la sección `Connector` y controlan los plazos de consultas, transporte, catálogo o clasificación.
+- `ScannerHttp:Gateway`: obligatorio al activar el módulo HTTP optativo. El host consumidor carga su configuración y sus secretos.

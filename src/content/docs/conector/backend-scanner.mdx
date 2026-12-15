@@ -18,18 +18,18 @@ Genera la clave desde **Admin → Apps → Ver detalle → API keys**. La [guía
 
 Necesitas una API .NET 10 con autenticación, un almacén para vincular verificaciones al alta del usuario y acceso a un entorno Linde ID de prueba. Pide a su operador el origen HTTPS, la versión HTTP y una API key con los scopes de verificación necesarios para emitir credenciales de captura.
 
-Ejecuta el comando en el proyecto ASP.NET Core 10. NuGet instala `LindeId.Connector.Contracts` automáticamente. [Configura tu Gateway](/inicio/descargas/#dominio-por-instancia) antes de arrancar el servicio.
+Ejecuta el comando en el proyecto ASP.NET Core 10. NuGet instala `LindeId.Connector.Contracts` automáticamente. [Configura el SDK de .NET en `appsettings.json`](/inicio/descargas/#gateway-de-net) antes de arrancar el servicio.
 
 <Code lang="sh" code={`dotnet add package LindeId.Connector --version ${sdkVersions.connector}`} />
 
 ## 2. Configura y registra las rutas
 
-Añade esta sección a la configuración de tu API. Sustituye el origen de ejemplo por el de tu instalación.
+Añade esta sección al `appsettings.json` de tu API. Sustituye el origen de ejemplo por el de tu instalación.
 
-```json
+```json title="appsettings.json"
 {
   "ScannerHttp": {
-    "Gateway": "https://identity.example.com",
+    "Gateway": "https://id.example.org",
     "ApiVersion": "v1",
     "RoutePrefix": "/v1",
     "AuthorizationPolicy": "CompanyUser"
@@ -40,13 +40,16 @@ Añade esta sección a la configuración de tu API. Sustituye el origen de ejemp
 - `Gateway` es el origen de Linde ID. Configura el prefijo de ese servidor en `ApiVersion`.
 - `RoutePrefix` es el prefijo que publica **tu API**. En este ejemplo el navegador llama a las rutas de tu aplicación bajo `/v1`.
 - `AuthorizationPolicy` debe coincidir con una política de tu API. Registra `CompanyUser` mediante `AddAuthorization` si todavía no la tienes.
-- Carga `ScannerHttp__ApiKey` desde los secretos del servidor. La API key permanece en tu backend.
+- Carga `ScannerHttp:ApiKey` desde los secretos del servidor. La API key permanece en tu backend.
 
-Agrega el registro y el mapeo en `Program.cs`. Usa la autenticación que ya tiene tu aplicación.
+En `Program.cs`, pasa `builder.Configuration` al SDK. El método lee la sección `ScannerHttp`. Registra la autenticación, la política y los servicios de tu aplicación antes de `builder.Build()`.
 
-```csharp
+```csharp title="Program.cs"
 using LindeId.Connector.Scanner.Composition;
 using LindeId.Connector.Scanner.Endpoints;
+
+var builder = WebApplication.CreateBuilder(args);
+// Registra aquí el proveedor de secretos, la autenticación, la política CompanyUser e ICompanyOnboarding.
 
 builder.Services.AddLindeIdScannerHttp<CompanyScannerHooks>(builder.Configuration);
 

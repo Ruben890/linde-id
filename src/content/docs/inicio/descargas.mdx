@@ -68,6 +68,24 @@ Si otro proyecto solo necesita los tipos Protobuf y gRPC, instala allí [LindeId
 
 <Code lang="sh" code={`dotnet add package LindeId.Connector.Contracts --version ${sdkVersions.connector}`} />
 
+### Descargar con la CLI de NuGet
+
+Si solo quieres descargar los archivos sin modificar tu proyecto, usa la [CLI de NuGet](https://learn.microsoft.com/nuget/reference/cli-reference/cli-ref-install).
+
+<Code
+  lang="sh"
+  title="NuGet CLI"
+  code={`nuget install LindeId.Connector -Version ${sdkVersions.connector} -Source https://api.nuget.org/v3/index.json -OutputDirectory ./packages`}
+/>
+
+Si solo necesitas los contratos, descarga ese paquete por separado.
+
+<Code
+  lang="sh"
+  title="NuGet CLI"
+  code={`nuget install LindeId.Connector.Contracts -Version ${sdkVersions.connector} -Source https://api.nuget.org/v3/index.json -OutputDirectory ./packages`}
+/>
+
 ## Dominio por instancia
 
 Cada organización puede usar los mismos paquetes con su propio dominio. En el ejemplo, la aplicación se sirve desde `https://app.example.org` y la API pública de Linde ID desde `https://id.example.org`. El Gateway del conector puede compartir ese origen si admite el transporte elegido.
@@ -119,21 +137,65 @@ El operador autoriza el origen del frontend con `Scanner__AllowedOrigins__0=http
 
 ### Gateway de .NET
 
-Configura solo los módulos que registres con `builder.Configuration`. Pasa el origen HTTPS sin `/v1` en cada Gateway. Define la versión HTTP aparte y reinicia el proceso o recrea el contenedor al cambiar estos valores. El SDK lee las opciones al registrarse.
+En el `appsettings.json` de tu aplicación .NET, agrega las secciones de los módulos que uses. Cambia los dominios y sustituye el `Id` de ejemplo por el [ID del conector en Admin](/conector/credenciales-admin/). Cada `Gateway` lleva el origen HTTPS sin `/v1`. La versión de las rutas HTTP va en `ApiVersion`.
 
-```sh
-export ScannerHttp__Gateway=https://id.example.org
-export ScannerHttp__ApiVersion=v1
-export ScannerHttp__RoutePrefix=/v1
-export ScannerHttp__AuthorizationPolicy=CompanyUser
-
-export Connector__Gateway=https://gateway.example.org
-export Connector__ApiVersion=v1
-export Connector__Transport=Grpc
+```json title="appsettings.json"
+{
+  "Connector": {
+    "Id": "00000000-0000-0000-0000-000000000001",
+    "Gateway": "https://gateway.example.org",
+    "ApiVersion": "v1",
+    "Transport": "Grpc"
+  },
+  "ScannerHttp": {
+    "Gateway": "https://id.example.org",
+    "ApiVersion": "v1",
+    "RoutePrefix": "/v1",
+    "AuthorizationPolicy": "CompanyUser"
+  }
+}
 ```
 
-- **Scanner HTTP** crea sesiones desde tu API. Proporciona `ScannerHttp__ApiKey` mediante el gestor de secretos del servidor. `RoutePrefix` es la ruta que publica tu aplicación y `CompanyUser` debe ser una política de autorización registrada allí.
-- **Connector** abre la conexión saliente. Configura `Connector__Id` y `Connector__Token` con las credenciales de Admin. El Gateway debe admitir gRPC sobre HTTP/2 y las rutas HTTP del conector. Usa `Rest` si tu instalación ofrece long polling. `Connector__ApiVersion` configura las rutas HTTP y no modifica el contrato Protobuf.
+Antes de registrar el SDK, carga `Connector:Token` y `ScannerHttp:ApiKey` desde el proveedor de secretos del servidor en `builder.Configuration`. Cada módulo solo requiere su propia credencial. Mantén los secretos fuera del repositorio y del navegador.
+
+#### Registrar ambos módulos con el builder del SDK
+
+En `Program.cs`, usa el `builder` de tu API antes de llamar a `builder.Build()`. `AddLindeIdConnector` lee la sección `Connector` de la configuración completa y devuelve el builder del SDK. En él puedes encadenar el observador y enlazar la sección `ScannerHttp`.
+
+```csharp title="Program.cs"
+using LindeId.Connector.Composition;
+using LindeId.Connector.Scanner.Endpoints;
+
+var builder = WebApplication.CreateBuilder(args);
+// Registra aquí el proveedor de secretos, la autenticación, la política CompanyUser e ICompanyOnboarding.
+
+builder.Services.AddLindeIdConnector(builder.Configuration)
+    .AddDocumentObserver<IssuerDocumentObserver>()
+    .AddScannerHttp<CompanyScannerHooks>(options =>
+        builder.Configuration.GetRequiredSection("ScannerHttp").Bind(options));
+
+var app = builder.Build();
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapLindeIdScanner();
+app.Run();
+```
+
+Usa el [observador del conector](/conector/ejemplo/) y los [hooks de tu aplicación](/conector/backend-scanner/). Implementa `ICompanyOnboarding` para comprobar que cada verificación pertenece al usuario autenticado. La política `CompanyUser` debe existir en tu API.
+
+#### Registrar un solo módulo
+
+Si solo usas **Scanner HTTP** para crear sesiones, registra únicamente este módulo en tu API. `RoutePrefix` define el prefijo local de tu API.
+
+```csharp title="Program.cs"
+using LindeId.Connector.Scanner.Composition;
+
+builder.Services.AddLindeIdScannerHttp<CompanyScannerHooks>(builder.Configuration);
+```
+
+Para usar únicamente el **conector saliente**, abre el [ejemplo del worker](/conector/ejemplo/). Llama a `builder.Services.AddLindeIdConnector(builder.Configuration)` y encadena el observador y el adaptador. Usa `Grpc` con HTTP/2 o `Rest` si tu Gateway ofrece long polling.
+
+Para cambiar de instancia, actualiza `appsettings.json` o `appsettings.{Environment}.json` en el despliegue y reinicia el proceso. El SDK lee los valores al registrarse. Puedes reutilizar los mismos binarios.
 
 ## Descargas directas
 

@@ -3,11 +3,44 @@ title: Identity verification for your application
 description: Integrate document capture, business verification, and liveness with Linde ID.
 ---
 
-import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+import { CardGrid, Code, LinkCard } from '@astrojs/starlight/components';
+import { sdkVersions } from '../../../sdk-distribution/sdk-versions';
+
+## Install the SDKs
+
+### Scanner Web
+
+Choose one command in your frontend project. Both package managers use the same npm registry.
+
+[npm · @linde-id/scanner-web](https://www.npmjs.com/package/@linde-id/scanner-web)
+
+<Code lang="sh" title="npm" code={`npm install @linde-id/scanner-web@${sdkVersions.web} --save-exact`} />
+
+<Code lang="sh" title="pnpm" code={`pnpm add @linde-id/scanner-web@${sdkVersions.web} --save-exact`} />
+
+### Connector for .NET 10
+
+From your project folder, add the Connector to your `.csproj`. NuGet installs the contracts automatically.
+
+[NuGet · LindeId.Connector](https://www.nuget.org/packages/LindeId.Connector) · [NuGet · LindeId.Connector.Contracts](https://www.nuget.org/packages/LindeId.Connector.Contracts)
+
+<Code
+  lang="sh"
+  title=".NET CLI"
+  code={`dotnet add package LindeId.Connector --version ${sdkVersions.connector}`}
+/>
+
+To download the files without changing your project, use the [NuGet CLI](https://learn.microsoft.com/nuget/reference/cli-reference/cli-ref-install).
+
+<Code
+  lang="sh"
+  title="NuGet CLI"
+  code={`nuget install LindeId.Connector -Version ${sdkVersions.connector} -Source https://api.nuget.org/v3/index.json -OutputDirectory ./packages`}
+/>
+
+[Installation guide and downloads](/en/inicio/descargas/) · [Web API URL](/en/inicio/descargas/#domain-per-deployment) · [Configure the .NET SDK in `appsettings.json`](/en/inicio/descargas/#net-gateway)
 
 ## Find the right guide
-
-[Install the SDKs](/en/inicio/descargas/) with npm, pnpm or NuGet and [set your API domain](/en/inicio/descargas/#domain-per-deployment).
 
 <CardGrid>
   <LinkCard

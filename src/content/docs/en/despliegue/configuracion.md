@@ -17,7 +17,9 @@ secret provider. Restart the service after changing values bound at startup.
 | Scanner            | `Scanner__AllowedOrigins__0` and subsequent indices permit explicit browser origins.                                  |
 | Liveness           | `RekognitionLiveness__Enabled` and provider settings enable the authorized server integration.                        |
 | Admin BFF          | `BFF_API_ORIGIN`, `BFF_PUBLIC_ORIGIN`, and `BFF_API_VERSION` set its internal API, visible origin, and route version. |
-| Outgoing Connector | `Connector__Gateway`, `Connector__Id`, and `Connector__Token` configure the worker.                                   |
+| Outgoing Connector | `Connector:Gateway`, `Connector:Id`, and `Connector:Token` configure the worker.                                      |
+
+[Configure the .NET SDK in `appsettings.json`](/en/inicio/descargas/#net-gateway) and pass `builder.Configuration` to the SDK. Load `Connector:Token` and `ScannerHttp:ApiKey` from your server’s secret provider.
 
 For copy-ready commands, see [DevOps](/en/devops/preparacion/) and
 [Run API and Admin separately](/en/devops/hosts/). The

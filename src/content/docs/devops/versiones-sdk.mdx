@@ -10,7 +10,7 @@ import SdkVersions from '../../../components/SdkVersions.astro';
 Scanner Web incluye el Core WASM. Los dos paquetes NuGet del Conector .NET usan la misma versión. Consulta [Instalar los SDK](/inicio/descargas/) para descargarlos e instalarlos.
 
 La etiqueta de imagen `LINDE_IMAGE_TAG` identifica el despliegue. `Api__Version`, `BFF_API_VERSION`,
-`ScannerHttp__ApiVersion` y `Connector__ApiVersion` seleccionan las rutas HTTP. Usa el mismo valor en los procesos que llaman al servidor correspondiente.
+`ScannerHttp:ApiVersion` y `Connector:ApiVersion` seleccionan las rutas HTTP. Usa el mismo valor en los procesos que llaman al servidor correspondiente.
 
 ## Encabezados en las integraciones
 
@@ -23,4 +23,4 @@ La etiqueta de imagen `LINDE_IMAGE_TAG` identifica el despliegue. `Api__Version`
 | Escrituras con concurrencia optimista       | En las rutas que lo exigen, envía el último `ETag` en `If-Match`.                                         |
 
 Envía `Content-Type: application/json` en las peticiones con cuerpo JSON. El Conector saliente configura
-`Connector__Id` y `Connector__Token` en el worker. El SDK se ocupa de autenticar su transporte.
+`Connector:Id` y `Connector:Token` en el worker. El SDK se ocupa de autenticar su transporte.

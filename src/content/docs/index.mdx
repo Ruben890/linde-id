@@ -15,11 +15,44 @@ hero:
       variant: minimal
 ---
 
-import { LinkCard, CardGrid } from '@astrojs/starlight/components';
+import { CardGrid, Code, LinkCard } from '@astrojs/starlight/components';
+import { sdkVersions } from '../../sdk-distribution/sdk-versions';
+
+## Instalar los SDK
+
+### Scanner Web
+
+Ejecuta uno de estos comandos en tu frontend. npm y pnpm usan el mismo registro.
+
+[npm · @linde-id/scanner-web](https://www.npmjs.com/package/@linde-id/scanner-web)
+
+<Code lang="sh" title="npm" code={`npm install @linde-id/scanner-web@${sdkVersions.web} --save-exact`} />
+
+<Code lang="sh" title="pnpm" code={`pnpm add @linde-id/scanner-web@${sdkVersions.web} --save-exact`} />
+
+### Conector para .NET 10
+
+Desde la carpeta de tu proyecto, agrega el conector al `.csproj`. NuGet instala los contratos automáticamente.
+
+[NuGet · LindeId.Connector](https://www.nuget.org/packages/LindeId.Connector) · [NuGet · LindeId.Connector.Contracts](https://www.nuget.org/packages/LindeId.Connector.Contracts)
+
+<Code
+  lang="sh"
+  title=".NET CLI"
+  code={`dotnet add package LindeId.Connector --version ${sdkVersions.connector}`}
+/>
+
+Si solo quieres descargar los archivos sin modificar tu proyecto, usa la [CLI de NuGet](https://learn.microsoft.com/nuget/reference/cli-reference/cli-ref-install).
+
+<Code
+  lang="sh"
+  title="NuGet CLI"
+  code={`nuget install LindeId.Connector -Version ${sdkVersions.connector} -Source https://api.nuget.org/v3/index.json -OutputDirectory ./packages`}
+/>
+
+[Guía de instalación y descargas](/inicio/descargas/) · [URL de la API web](/inicio/descargas/#dominio-por-instancia) · [Configura el SDK de .NET en `appsettings.json`](/inicio/descargas/#gateway-de-net)
 
 ## Encuentra tu guía
-
-[Instala los SDK](/inicio/descargas/) con npm, pnpm o NuGet y [configura el dominio de tu API](/inicio/descargas/#dominio-por-instancia).
 
 <CardGrid>
   <LinkCard
