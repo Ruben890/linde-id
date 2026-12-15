@@ -50,6 +50,7 @@ export default defineConfig({
       locales,
       logo: { src: './src/assets/linde-mark.svg', alt: '' },
       favicon: '/linde-mark.svg',
+      components: { SiteTitle: './src/components/SiteTitle.astro' },
       customCss: ['./src/styles/brand.css'],
       sidebar: [
         {

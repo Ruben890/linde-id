@@ -32,6 +32,7 @@ jobs:
       - name: Build the portal
         env:
           ASTRO_TELEMETRY_DISABLED: '1'
+          LINDE_DOCS_GITHUB_STARS: ${{ github.event.repository.stargazers_count }}
           LINDE_DOCS_SITE_URL: ${{ steps.pages.outputs.origin }}
           LINDE_DOCS_BASE_PATH: ${{ steps.pages.outputs.base_path }}
         run: |
