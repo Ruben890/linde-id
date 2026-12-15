@@ -195,29 +195,3 @@ Para las integraciones, publica las rutas necesarias de la API mediante un ingre
 Configura el origen HTTPS del Scanner en `Scanner__AllowedOrigins__0` y en el CORS del bucket S3.
 Reenvía las notificaciones de creación de objetos mediante un puente privado a
 `POST /internal/storage/s3` con la clave de webhook.
-
-## Publicar versiones de los SDK
-
-En [GitHub Actions](https://github.com/Ruben890/linde-id/actions/workflows/sdk-publish.yaml),
-**Publish SDKs** compara las versiones antes y después de cada envío a `main`. Cada SDK se publica
-por separado. El tag de Git apunta al commit de la publicación y se crea cuando el registro acepta
-los paquetes de ese SDK.
-
-- **Scanner Web**. Incrementa `version` en `sdk/scanner/web/package.json` y actualiza
-  `sdk/scanner/web/src/configuration/scanner-version.ts`. Si cambia la versión del Core, actualiza también
-  su constante y la versión web. npm distribuye `@linde-id/scanner-web` para npm y pnpm, con `latest` para
-  versiones estables y `next` para preliminares. El tag de Git es `scanner-web-v<versión>`.
-- **Connector**. Asigna la misma versión a `sdk/connector/Connector/Connector.csproj` y
-  `contracts/Connector.Contracts/Connector.Contracts.csproj`. NuGet recibe primero
-  `LindeId.Connector.Contracts` y después `LindeId.Connector`. Comparten el tag `connector-v<versión>`.
-
-Para probar el empaquetado sin publicar, selecciona **Run workflow**, rama `main` y opción `verify`.
-Para la primera publicación o un reintento usa `connector`, `scanner` o `both`. Las versiones con
-tag se omiten. Si el registro ya recibió parte de la entrega, reintenta desde el mismo commit.
-
-Configura la publicación de confianza de [NuGet](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing)
-y [npm](https://docs.npmjs.com/trusted-publishers/) con el repositorio `Ruben890/linde-id` y el archivo
-`sdk-publish.yaml`. Restringe los entornos de Actions a la rama `main`. El entorno `nuget` requiere
-el usuario de NuGet.org en el secreto `NUGET_USER`. Para npm, tras publicar el primer paquete público,
-autoriza `npm publish` para el entorno `npm` en los ajustes del paquete. Actions solicita credenciales
-temporales por OIDC en cada publicación.
