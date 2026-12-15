@@ -12,26 +12,37 @@ import SdkVersions from '../../../components/SdkVersions.astro';
 
 <SdkVersions />
 
+Los tres paquetes son públicos. Puedes instalarlos por nombre desde npm o NuGet.org sin iniciar sesión ni descargar archivos previamente.
+
 Usa **Scanner Web** en el frontend para capturar documentos. Instala **Connector** en un backend .NET para emitir credenciales temporales de captura o consultar a un emisor autorizado. Las claves de la aplicación y del emisor se quedan en el servidor.
 
 ## Scanner Web
 
-En la carpeta del `package.json` de tu frontend, elige un gestor. Ambos instalan [@linde-id/scanner-web desde npm](https://www.npmjs.com/package/@linde-id/scanner-web). El segundo comando muestra la versión instalada.
+En la carpeta del `package.json` de tu frontend, elige un gestor. Ambos instalan la última versión de [@linde-id/scanner-web desde npm](https://www.npmjs.com/package/@linde-id/scanner-web). El segundo comando muestra la versión instalada.
 
 <Tabs syncKey="scanner-package-manager">
   <TabItem label="npm">
-    <Code
-      lang="sh"
-      code={`npm install @linde-id/scanner-web@${sdkVersions.web} --save-exact\nnpm ls @linde-id/scanner-web --depth=0`}
-    />
+    <Code lang="sh" code={`npm install @linde-id/scanner-web\nnpm ls @linde-id/scanner-web --depth=0`} />
   </TabItem>
   <TabItem label="pnpm">
-    <Code
-      lang="sh"
-      code={`pnpm add @linde-id/scanner-web@${sdkVersions.web} --save-exact\npnpm list @linde-id/scanner-web --depth 0`}
-    />
+    <Code lang="sh" code={`pnpm add @linde-id/scanner-web\npnpm list @linde-id/scanner-web --depth 0`} />
   </TabItem>
 </Tabs>
+
+### Fijar la versión de Scanner Web
+
+Si prefieres guardar en `package.json` la versión exacta de esta guía, elige uno de estos comandos en lugar del anterior.
+
+<Tabs syncKey="scanner-package-manager">
+  <TabItem label="npm">
+    <Code lang="sh" code={`npm install @linde-id/scanner-web@${sdkVersions.web} --save-exact`} />
+  </TabItem>
+  <TabItem label="pnpm">
+    <Code lang="sh" code={`pnpm add @linde-id/scanner-web@${sdkVersions.web} --save-exact`} />
+  </TabItem>
+</Tabs>
+
+### Preparar el frontend
 
 Si usas TypeScript, agrega `@types/react@19` como dependencia de desarrollo. Instala React solo si usas los componentes de React.
 
@@ -199,26 +210,8 @@ Para cambiar de instancia, actualiza `appsettings.json` o `appsettings.{Environm
 
 ## Descargas directas
 
-Si el registro o tu espejo todavía no encuentra la versión, descarga los archivos en una carpeta `vendor` de tu proyecto. Compara sus sumas SHA-256 con la lista antes de instalar.
+Estas descargas son opcionales. Si quieres guardar una copia, descarga el paquete y comprueba su suma SHA-256.
 
 <ReleaseDownloads />
-
-Para Scanner Web, instala el archivo `.tgz` descargado.
-
-<Tabs syncKey="scanner-package-manager">
-  <TabItem label="npm">
-    <Code lang="sh" code={`npm install ./vendor/linde-id-scanner-web-${sdkVersions.web}.tgz`} />
-  </TabItem>
-  <TabItem label="pnpm">
-    <Code lang="sh" code={`pnpm add ./vendor/linde-id-scanner-web-${sdkVersions.web}.tgz`} />
-  </TabItem>
-</Tabs>
-
-Para el SDK .NET, guarda ambos archivos `.nupkg` en la misma carpeta. NuGet.org aporta las dependencias de terceros.
-
-<Code
-  lang="sh"
-  code={`dotnet add package LindeId.Connector --version ${sdkVersions.connector} --no-restore\ndotnet restore --source ./vendor --source https://api.nuget.org/v3/index.json`}
-/>
 
 [Código fuente y versiones](https://github.com/Ruben890/linde-id/tags) · [Instalar con Docker Compose](/inicio/instalacion/)
