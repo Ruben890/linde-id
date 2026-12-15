@@ -1,0 +1,17 @@
+# Linde ID Connector · Contratos gRPC
+
+Contratos Protobuf y tipos gRPC para el intercambio de solicitudes y resultados entre Linde ID Connector y el servicio de verificación.
+
+## Instalación
+
+```sh
+dotnet add package LindeId.Connector.Contracts
+```
+
+Usa este paquete si solo necesitas los contratos en un proyecto .NET 10. Incluye el archivo
+`connector.proto` y los tipos generados para el espacio de nombres `Commons.Contracts.Connector.V1`.
+Si instalas `LindeId.Connector`, NuGet agrega estos contratos automáticamente.
+
+[Guía del conector](https://ruben890.github.io/linde-id/conector/ejemplo/) ·
+[Repositorio](https://github.com/Ruben890/linde-id) ·
+[Licencia MIT](https://github.com/Ruben890/linde-id/blob/main/LICENSE)

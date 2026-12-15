@@ -1,0 +1,28 @@
+<Project>
+  <PropertyGroup>
+    <Authors>Linde ID</Authors>
+    <Company>Linde ID</Company>
+    <Copyright>Copyright (c) 2026 Identity Platform contributors</Copyright>
+    <PackageProjectUrl>https://ruben890.github.io/linde-id/</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Ruben890/linde-id</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <RepositoryBranch>main</RepositoryBranch>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageTags>linde-id;identity-verification;grpc;dotnet</PackageTags>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(PackageId)' == 'LindeId.Connector.Contracts'">
+    <Title>Linde ID Connector · Contratos gRPC</Title>
+    <Description>Contratos Protobuf y tipos gRPC para el intercambio de solicitudes y resultados entre Linde ID Connector y el servicio de verificación.</Description>
+    <PackageTags>$(PackageTags);protobuf</PackageTags>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(PackageId)' == 'LindeId.Connector'">
+    <Title>Linde ID Connector para .NET</Title>
+    <Description>SDK para conectar aplicaciones .NET 10 con Linde ID mediante gRPC saliente o REST y validar documentos con las fuentes de datos de tu organización.</Description>
+    <PackageTags>$(PackageTags);rest;connector</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Remove="../../README.md;../../../README.md" />
+    <None Include="$(MSBuildThisFileDirectory)../../artifacts/readmes/$(PackageId)/README.md" Pack="true" PackagePath="/" />
+    <None Include="$(MSBuildThisFileDirectory)../../LICENSE" Pack="true" PackagePath="/" />
+  </ItemGroup>
+</Project>

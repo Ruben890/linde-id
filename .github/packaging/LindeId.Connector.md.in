@@ -1,0 +1,25 @@
+# Linde ID Connector para .NET
+
+SDK para conectar aplicaciones .NET 10 con Linde ID mediante gRPC saliente o REST y validar documentos con las fuentes de datos de tu organización.
+
+## Instalación
+
+```sh
+dotnet add package LindeId.Connector
+```
+
+El paquete requiere .NET 10 y el entorno de ejecución de ASP.NET Core. NuGet instala
+`LindeId.Connector.Contracts` como dependencia del conector.
+
+## Integración
+
+1. [Obtén el identificador y el token del conector](https://ruben890.github.io/linde-id/conector/credenciales-admin/).
+2. Configura `Connector__Gateway`, `Connector__Id` y `Connector__Token` en el servidor mediante
+   el proveedor de configuración de tu aplicación. Guarda el token en un gestor de secretos.
+3. [Registra el conector y tus adaptadores](https://ruben890.github.io/linde-id/conector/ejemplo/).
+   El conector abre la conexión hacia Linde ID. Las credenciales del proveedor de datos permanecen
+   en la infraestructura de tu empresa.
+
+[Documentación](https://ruben890.github.io/linde-id/) ·
+[Repositorio](https://github.com/Ruben890/linde-id) ·
+[Licencia MIT](https://github.com/Ruben890/linde-id/blob/main/LICENSE)

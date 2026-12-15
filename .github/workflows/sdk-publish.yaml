@@ -1,0 +1,197 @@
+name: Publish SDKs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - sdk/scanner/web/package.json
+      - sdk/scanner/core/Cargo.toml
+      - sdk/connector/Connector/Connector.csproj
+      - contracts/Connector.Contracts/Connector.Contracts.csproj
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Build only (verify) or publish untagged versions
+        type: choice
+        options: [verify, connector, scanner, both]
+        default: verify
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  versions:
+    if: github.repository == 'Ruben890/linde-id' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      scanner: ${{ steps.versions.outputs.scanner }}
+      connector: ${{ steps.versions.outputs.connector }}
+      scanner_version: ${{ steps.versions.outputs.scanner_version }}
+      connector_version: ${{ steps.versions.outputs.connector_version }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: versions
+        env:
+          PREVIOUS_COMMIT: ${{ github.event.before }}
+          RELEASE_TARGET: ${{ inputs.target }}
+        run: node .github/scripts/sdk-versions.mjs
+
+  build-connector:
+    needs: versions
+    if: needs.versions.outputs.connector == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          global-json-file: global.json
+      - name: Pack .NET contracts and Connector
+        run: |
+          dotnet restore sdk/connector/Connector/Connector.csproj --configfile backend/NuGet.Config --locked-mode
+          for id in LindeId.Connector.Contracts LindeId.Connector; do
+            mkdir -p "artifacts/readmes/$id"
+            cp ".github/packaging/$id.md.in" "artifacts/readmes/$id/README.md"
+          done
+          for project in contracts/Connector.Contracts/Connector.Contracts.csproj sdk/connector/Connector/Connector.csproj; do
+            dotnet pack "$project" -c Release --no-restore -o artifacts/nuget \
+              -p:CustomAfterMicrosoftCommonTargets="$PWD/.github/scripts/nuget.targets" \
+              -p:RepositoryCommit="$GITHUB_SHA" -p:DebugType=none -p:DebugSymbols=false
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: connector-${{ needs.versions.outputs.connector_version }}
+          path: artifacts/nuget/*.nupkg
+          if-no-files-found: error
+
+  publish-connector:
+    needs: [versions, build-connector]
+    if: inputs.target != 'verify'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: nuget
+    concurrency: connector-${{ needs.versions.outputs.connector_version }}
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: connector-${{ needs.versions.outputs.connector_version }}
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: '10.0.x'
+      - uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1
+        id: login
+        with:
+          user: ${{ secrets.NUGET_USER }}
+      - name: Push contracts before Connector
+        env:
+          VERSION: ${{ needs.versions.outputs.connector_version }}
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        shell: bash
+        run: |
+          for id in LindeId.Connector.Contracts LindeId.Connector; do
+            file="$id.$VERSION.nupkg"
+            test -s "$file"
+            url="https://api.nuget.org/v3-flatcontainer/${id,,}/${VERSION,,}/${id,,}.${VERSION,,}.nupkg"
+            status=$(curl -sS -o existing.zip -w '%{http_code}' "$url")
+            if [[ "$status" == 200 ]]; then
+              unzip -p existing.zip '*.nuspec' | grep -F "commit=\"$GITHUB_SHA\""
+              continue
+            fi
+            [[ "$status" == 404 ]] || exit 1
+            dotnet nuget push "$file" --source https://api.nuget.org/v3/index.json --api-key "$NUGET_API_KEY"
+          done
+
+  build-scanner:
+    needs: versions
+    if: needs.versions.outputs.scanner == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Build Scanner Web with Core WASM
+        run: |
+          rustup toolchain install 1.100.0 --profile minimal --target wasm32-unknown-unknown
+          cargo +1.100.0 install wasm-bindgen-cli --version 0.2.130 --locked
+          corepack enable
+          pnpm install --frozen-lockfile
+          export RUSTFLAGS="--remap-path-prefix=$HOME/.cargo=/cargo --remap-path-prefix=$PWD=/src"
+          pnpm scanner:web:build --package
+          node .github/scripts/pack-scanner.mjs
+          npm publish artifacts/npm/*.tgz --ignore-scripts --access public --dry-run
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: scanner-web-${{ needs.versions.outputs.scanner_version }}
+          path: artifacts/npm/*.tgz
+          if-no-files-found: error
+
+  publish-scanner:
+    needs: [versions, build-scanner]
+    if: inputs.target != 'verify'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: npm
+    concurrency: scanner-web-${{ needs.versions.outputs.scanner_version }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: scanner-web-${{ needs.versions.outputs.scanner_version }}
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Publish Scanner Web to npm
+        env:
+          VERSION: ${{ needs.versions.outputs.scanner_version }}
+        shell: bash
+        run: |
+          file="linde-id-scanner-web-$VERSION.tgz"
+          test -s "$file"
+          status=$(curl -sS -o existing.json -w '%{http_code}' "https://registry.npmjs.org/@linde-id%2fscanner-web/$VERSION")
+          if [[ "$status" == 200 ]]; then
+            [[ "$(jq -r .dist.integrity existing.json)" == "sha512-$(openssl dgst -sha512 -binary "$file" | openssl base64 -A)" ]]
+            exit 0
+          fi
+          [[ "$status" == 404 ]] || exit 1
+          tag=latest
+          if [[ "$VERSION" == *-* ]]; then tag=next; fi
+          npm publish "./$file" --registry https://registry.npmjs.org/ --access public --ignore-scripts --tag "$tag"
+
+  tags:
+    needs: [versions, publish-connector, publish-scanner]
+    if: >-
+      !cancelled() && (needs.publish-connector.result == 'success' || needs.publish-scanner.result == 'success')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Tag the released Connector and contracts
+        if: "!cancelled() && needs.publish-connector.result == 'success'"
+        env:
+          VERSION: ${{ needs.versions.outputs.connector_version }}
+        run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/connector-v$VERSION" -f sha="$GITHUB_SHA"
+      - name: Tag the released Scanner Web
+        if: "!cancelled() && needs.publish-scanner.result == 'success'"
+        env:
+          VERSION: ${{ needs.versions.outputs.scanner_version }}
+        run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/scanner-web-v$VERSION" -f sha="$GITHUB_SHA"

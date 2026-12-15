@@ -1,0 +1,27 @@
+# Linde ID Scanner Web
+
+SDK web para capturar cédulas y pasaportes, evaluar la calidad de imagen con WebAssembly e integrar la prueba de vida de Linde ID.
+
+## Instalación
+
+```sh
+npm install @linde-id/scanner-web
+```
+
+Con pnpm, ejecuta `pnpm add @linde-id/scanner-web`. Para TypeScript, incluye `@types/react@19`.
+Puedes montar la interfaz completa, integrarla en tu propia
+vista o controlar la captura en modo headless. Para usar el panel React de prueba de vida, instala
+React 19 y carga la hoja de estilos de `@linde-id/scanner-web/liveness.css`.
+
+## Integración
+
+1. [Configura el backend para crear la sesión de captura](https://ruben890.github.io/linde-id/conector/backend-scanner/).
+   Mantén las credenciales de la aplicación en el servidor.
+2. [Elige la modalidad de integración](https://ruben890.github.io/linde-id/sdk-web/modalidades/).
+   Usa HTTPS para acceder a la cámara y solicita permiso al usuario.
+3. Conserva `scanner-worker.js` y `scanner_core_bg.wasm` al desplegar los recursos del SDK.
+   Sirve WebAssembly con el tipo de contenido `application/wasm`.
+
+[Documentación](https://ruben890.github.io/linde-id/) ·
+[Repositorio](https://github.com/Ruben890/linde-id) ·
+[Licencia MIT](https://github.com/Ruben890/linde-id/blob/main/LICENSE)
