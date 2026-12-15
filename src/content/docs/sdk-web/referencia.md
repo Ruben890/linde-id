@@ -5,7 +5,7 @@ sidebar:
   order: 3.4
 ---
 
-Usa esta referencia para saber qué importar, qué opciones puedes cambiar y qué debes conectar desde tu aplicación. Los ejemplos usan el SDK Web 1.0.0.
+Usa esta referencia para saber qué importar, qué opciones puedes cambiar y qué debes conectar desde tu aplicación.
 
 - [Configurar el flujo y sus eventos](#fachada-de-onboarding)
 - [Cambiar el tema, los textos y los componentes](#personalización-de-la-ui)
@@ -22,7 +22,7 @@ Usa esta referencia para saber qué importar, qué opciones puedes cambiar y qu�
 | `/liveness`                        | Panel y estados visuales para una prueba de vida integrada con un proveedor facial.                                                     |
 | `/liveness.css`                    | Hoja de estilos del panel facial para la aplicación que lo monta.                                                                       |
 
-El motor Rust se distribuye como WebAssembly (WASM), código que ejecuta el navegador. El paquete es privado en el repositorio. Para consumirlo, usa el [paquete distribuido](/inicio/descargas/) o un registro autorizado.
+El motor Rust se distribuye como WebAssembly (WASM), código que ejecuta el navegador. [Instala el SDK desde npm o pnpm](/inicio/descargas/#scanner-web) y [configura la URL de tu instancia](/inicio/descargas/#dominio-por-instancia).
 
 Instala `react` 19 si usas los componentes React del SDK en tu app. En un proyecto TypeScript que
 comprueba las declaraciones del paquete, instala `@types/react` 19 también para Standalone,
@@ -123,7 +123,7 @@ La vista de cámara presenta el vídeo, el encuadre y las indicaciones de calida
 | `createScannerCamera(host, options)` del paquete principal | Crea la vista desde JavaScript sin React. Expone `video`, `help`, `bind`, `unbind`, `setPreset`, `setPresentation` y `dispose`.                                                                                     |
 | `BrowserCamera` y `CameraAdapter` del paquete principal    | El adaptador controla el acceso a la cámara. Úsalos al cambiar el mecanismo de captura.                                                                                                                             |
 
-Los valores de `ScannerCameraPreset` son `Generic`, `DniFront`, `DniBack`, `Passport` y `Selfie`. `Generic` sigue el perfil y lado activos. `Selfie` guía el encuadre. El reto de prueba de vida se conecta por separado. En 1.0.0, `showHelp` se aplica mediante `ScannerCameraElement.config` o `setPresentation`. El wrapper React no reenvía esa opción.
+Los valores de `ScannerCameraPreset` son `Generic`, `DniFront`, `DniBack`, `Passport` y `Selfie`. `Generic` sigue el perfil y lado activos. `Selfie` guía el encuadre. El reto de prueba de vida se conecta por separado. La opción `showHelp` se aplica mediante `ScannerCameraElement.config` o `setPresentation`. El wrapper React no reenvía esa opción.
 
 ### Ejemplo con JavaScript
 

@@ -7,25 +7,9 @@ import SdkScreens from '../../../../components/SdkScreens.astro';
 
 Standalone mounts the supplied screens and manages navigation on a page dedicated to verification.
 
-## Run the .NET example
+## Connect your .NET backend
 
-Configure a test deployment with a scoped API key and permit `http://localhost:5088` as a capture origin.
-From the repository root, build the SDK and start the example.
-
-```sh
-pnpm install --frozen-lockfile
-pnpm scanner:web:build
-export ScannerHttp__Gateway=https://linde-pruebas.example.com
-export ScannerHttp__ApiVersion=v1
-printf 'API key del entorno de prueba: '
-read -rs ScannerHttp__ApiKey
-printf '\n'
-export ScannerHttp__ApiKey
-dotnet run --project examples/scanner-standalone
-```
-
-Open [the local example](http://localhost:5088/verificacion). It uses a development cookie and an in-memory
-session link. Reuse the server-side session provider if you later switch to Headless.
+[Install Scanner Web with npm or pnpm](/en/inicio/descargas/#scanner-web) and [configure your API domain](/en/inicio/descargas/#domain-per-deployment). Install [Scanner HTTP in your ASP.NET Core API](/en/conector/backend-scanner/) to issue temporary capture credentials. Keep the API key on the server and allow the frontend origin in the Linde ID API and storage CORS settings.
 
 ## Configure and mount the SDK
 

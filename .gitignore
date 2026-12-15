@@ -1,6 +1,9 @@
 /.astro/
 /public/downloads/*
 !/public/downloads/linde-id-scanner-web-2.0.0.tgz
+!/public/downloads/LindeId.Connector.2.0.0.nupkg
+!/public/downloads/LindeId.Connector.Contracts.2.0.0.nupkg
+!/public/downloads/SHA256SUMS
 
 /node_modules/
 /dist/

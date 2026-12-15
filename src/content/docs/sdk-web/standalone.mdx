@@ -10,38 +10,9 @@ import SdkScreens from '../../../components/SdkScreens.astro';
 
 Usa **Standalone** cuando quieras enviar al cliente a una página dedicada. Configuras el SDK una vez por intento. El SDK dibuja las pantallas y gestiona la navegación y el progreso de la verificación.
 
-## Levanta el ejemplo con .NET
+## Conecta tu backend .NET
 
-El proyecto `examples/scanner-standalone` sirve esta página y usa Scanner HTTP para emitir credenciales. Necesitas
-un entorno Linde ID de prueba, una API key con los scopes de verificación y el origen
-`http://localhost:5088` en su configuración de CORS. Habilita ese origen también en el almacenamiento si vas a
-probar cargas directas.
-
-Sigue la [guía de Admin con capturas](/conector/credenciales-admin/#generar-la-api-key-del-scanner) para generar la clave de prueba y configurar el origen que le corresponde.
-
-Desde la raíz del repositorio, en Bash o Zsh:
-
-```sh
-pnpm install --frozen-lockfile
-pnpm scanner:web:build
-export ScannerHttp__Gateway=https://linde-pruebas.example.com
-export ScannerHttp__ApiVersion=v1
-printf 'API key del entorno de prueba: '
-read -rs ScannerHttp__ApiKey
-printf '\n'
-export ScannerHttp__ApiKey
-dotnet run --project examples/scanner-standalone
-```
-
-Sustituye el origen y la versión por los de tu instalación. Abre [la página local](http://localhost:5088/verificacion),
-inicia una verificación con datos de prueba y comprueba que tu backend devuelve el identificador de sesión y la
-credencial temporal. La aplicación local usa una cookie de prueba y conserva la propiedad de la sesión en memoria.
-En escritorio, conecta el [traspaso por QR](/sdk-web/headless/qr/) para continuar la captura en un teléfono.
-
-Para llevar este backend a una pantalla propia, conserva el proveedor de sesiones y cambia a
-[Headless](/sdk-web/headless/configuracion/). Para conectar la consulta al emisor, registra el Observer y tu
-adaptador con el [Conector .NET](/conector/ejemplo/). El ejemplo Standalone arranca con el módulo
-[Scanner HTTP](/conector/backend-scanner/).
+[Instala Scanner Web con npm o pnpm](/inicio/descargas/#scanner-web) y [configura el dominio de tu API](/inicio/descargas/#dominio-por-instancia). Integra [Scanner HTTP en tu API ASP.NET Core](/conector/backend-scanner/) para emitir la credencial temporal. Guarda la [API key generada en Admin](/conector/credenciales-admin/#generar-la-api-key-del-scanner) en el servidor y autoriza el origen del frontend en la API de Linde ID y en el CORS del almacenamiento. Para continuar desde un teléfono, configura el [traspaso por QR](/sdk-web/headless/qr/).
 
 ## Configura y monta el SDK
 

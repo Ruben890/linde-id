@@ -5,6 +5,8 @@ sidebar:
   order: 1
 ---
 
+Install with `pnpm add @linde-id/scanner-web` or `npm install @linde-id/scanner-web`. [Set the public API URL for your deployment](/en/inicio/descargas/#domain-per-deployment) before mounting the SDK.
+
 ## Choose the UI
 
 Use [Standalone](/en/sdk-web/standalone/) for a dedicated page, [Embedded](/en/sdk-web/embedded/) for a step

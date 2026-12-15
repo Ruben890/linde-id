@@ -8,6 +8,8 @@ and `/liveness` and `/liveness.css` provide liveness panel assets. Keep the work
 
 ## Install the packaged SDK
 
+[Install Scanner Web with npm or pnpm](/en/inicio/descargas/#scanner-web) and [set your API domain](/en/inicio/descargas/#domain-per-deployment). For TypeScript, install the React declarations even in Headless mode.
+
 ```sh
 pnpm add -D @types/react@19
 ```

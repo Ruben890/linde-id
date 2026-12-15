@@ -14,13 +14,9 @@ also need authorized issuer lookup.
 
 ## Install and configure
 
-<Code
-  lang="sh"
-  code={'dotnet add package LindeId.Connector --version 2.0.0 --no-restore\ndotnet restore --source /ruta/absoluta/a/los/paquetes --source https://api.nuget.org/v3/index.json'.replace(
-    '--version 2.0.0',
-    `--version ${sdkVersions.connector}`,
-  )}
-/>
+Run this command in your ASP.NET Core 10 project. NuGet installs `LindeId.Connector.Contracts` automatically. [Configure your Gateway](/en/inicio/descargas/#domain-per-deployment) before starting the service.
+
+<Code lang="sh" code={`dotnet add package LindeId.Connector --version ${sdkVersions.connector}`} />
 
 ```json
 {

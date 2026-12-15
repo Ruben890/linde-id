@@ -1,22 +1,162 @@
 ---
-title: Packages and images
-description: Find Linde ID SDK downloads, SHA-256 checksums, and installation guides.
+title: Install the SDKs
+description: Install Scanner Web with npm or pnpm and the .NET Connector with NuGet. Verify versions and download the packages.
 sidebar:
   order: 3
 ---
 
-import SdkVersions from '../../../../components/SdkVersions.astro';
+import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
+import { sdkVersions } from '../../../../sdk-distribution/sdk-versions';
 import ReleaseDownloads from '../../../../components/ReleaseDownloads.astro';
+import SdkVersions from '../../../../components/SdkVersions.astro';
 
 <SdkVersions />
 
+Use **Scanner Web** in your frontend to capture documents. Install **Connector** in a .NET backend to issue temporary capture credentials or query an authorized issuer. Keep application keys and issuer credentials on the server.
+
+## Scanner Web
+
+In the folder containing your frontend’s `package.json`, choose one package manager. Both install [@linde-id/scanner-web from npm](https://www.npmjs.com/package/@linde-id/scanner-web). The second command shows the installed version.
+
+<Tabs syncKey="scanner-package-manager">
+  <TabItem label="npm">
+    <Code
+      lang="sh"
+      code={`npm install @linde-id/scanner-web@${sdkVersions.web} --save-exact\nnpm ls @linde-id/scanner-web --depth=0`}
+    />
+  </TabItem>
+  <TabItem label="pnpm">
+    <Code
+      lang="sh"
+      code={`pnpm add @linde-id/scanner-web@${sdkVersions.web} --save-exact\npnpm list @linde-id/scanner-web --depth 0`}
+    />
+  </TabItem>
+</Tabs>
+
+For TypeScript, add `@types/react@19` as a development dependency. Install the React runtime only if your app uses the React components.
+
+| Project    | npm                              | pnpm                          |
+| ---------- | -------------------------------- | ----------------------------- |
+| TypeScript | `npm install -D @types/react@19` | `pnpm add -D @types/react@19` |
+| React      | `npm install react@19`           | `pnpm add react@19`           |
+
+Import the UI entry point in browser code for [Standalone](/en/sdk-web/standalone/) or [Embedded](/en/sdk-web/embedded/). For [Headless](/en/sdk-web/headless/), use the main entry point only.
+
+```ts
+import '@linde-id/scanner-web/ui';
+import { SCANNER_WEB_VERSION } from '@linde-id/scanner-web';
+
+console.log(SCANNER_WEB_VERSION);
+```
+
+Serve the camera page over HTTPS. Keep `scanner-worker.js` and `scanner_core_bg.wasm` in your build and serve the latter as `application/wasm`. The package includes the WASM core. [Connect your backend](/en/inicio/integracion/) and check both requests in the Network panel when capture starts.
+
+## Connector for .NET 10
+
+Install the .NET 10 SDK and the ASP.NET Core 10 runtime. From the directory with your `.csproj`, install [LindeId.Connector](https://www.nuget.org/packages/LindeId.Connector) from NuGet.org.
+
+<Code
+  lang="sh"
+  code={`dotnet add package LindeId.Connector --version ${sdkVersions.connector}\ndotnet list package --include-transitive\ndotnet build`}
+/>
+
+Check that `LindeId.Connector` appears as a direct dependency and `LindeId.Connector.Contracts` as a transitive one. Next, configure [Scanner HTTP](/en/conector/backend-scanner/) or the [outgoing Connector](/en/conector/ejemplo/).
+
+### Contracts only
+
+If a separate project only needs the Protobuf and gRPC types, install [LindeId.Connector.Contracts](https://www.nuget.org/packages/LindeId.Connector.Contracts) there. Skip this step in the project that already references Connector.
+
+<Code lang="sh" code={`dotnet add package LindeId.Connector.Contracts --version ${sdkVersions.connector}`} />
+
+## Domain per deployment
+
+Each organization can use the same packages with its own domain. The example serves your app at `https://app.example.org` and the public Linde ID API at `https://id.example.org`. The Connector Gateway can share the API origin if it supports the selected transport.
+
+### Public Scanner Web URL
+
+To change domains without rebuilding your frontend, serve this JSON from your app root and replace it at deployment time. Keep this file under your server’s control. Only include public settings and never take the destination from a page query parameter.
+
+```json title="/linde-config.json"
+{
+  "apiBaseUrl": "https://id.example.org/v1"
+}
+```
+
+```ts
+import { createLindeIdSDK, type LindeIdSdkOptions } from '@linde-id/scanner-web';
+
+export async function createScanner(sessions: LindeIdSdkOptions['sessions']) {
+  const response = await fetch('/linde-config.json', { cache: 'no-store', redirect: 'error' });
+  if (!response.ok) throw new Error('Cannot load Linde ID configuration');
+
+  const config: unknown = await response.json();
+  if (
+    !config ||
+    typeof config !== 'object' ||
+    !('apiBaseUrl' in config) ||
+    typeof config.apiBaseUrl !== 'string'
+  ) {
+    throw new Error('Missing apiBaseUrl');
+  }
+
+  const url = new URL(config.apiBaseUrl);
+  if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) {
+    throw new Error('Invalid apiBaseUrl');
+  }
+
+  return createLindeIdSDK({
+    sessions,
+    configureScanner(builder) {
+      builder.apiBaseUrl(url.href);
+    },
+  });
+}
+```
+
+Pass your [backend session provider](/en/inicio/integracion/) to `createScanner`. The SDK appends `/scanner/verifications/…`, so include `/v1` in the URL. After replacing the file, reload the page and create a new instance for the next attempt. Changing a running container’s environment does not update a URL embedded at build time by Vite.
+
+Allow the frontend origin with `Scanner__AllowedOrigins__0=https://app.example.org` on the Linde ID API and in the S3 bucket CORS policy for direct uploads. Point Scanner Web at the public API for document recapture. The Scanner HTTP module in your application does not expose `retry-document`.
+
+### .NET Gateway
+
+Only configure the modules you register with `builder.Configuration`. Set each Gateway to its HTTPS origin without `/v1`. Supply the HTTP version separately. Restart the service or recreate its container after a change because the SDK reads the options at registration.
+
+```sh
+export ScannerHttp__Gateway=https://id.example.org
+export ScannerHttp__ApiVersion=v1
+export ScannerHttp__RoutePrefix=/v1
+export ScannerHttp__AuthorizationPolicy=CompanyUser
+
+export Connector__Gateway=https://gateway.example.org
+export Connector__ApiVersion=v1
+export Connector__Transport=Grpc
+```
+
+- **Scanner HTTP** creates sessions from your API. Provide `ScannerHttp__ApiKey` through the server’s secret store. `RoutePrefix` sets the prefix exposed by your own application. Register the `CompanyUser` authorization policy there.
+- **Connector** opens the outbound connection. Supply `Connector__Id` and `Connector__Token` from Admin. The Gateway must support gRPC over HTTP/2 and the Connector HTTP routes. Select `Rest` if your installation offers long polling. `Connector__ApiVersion` selects HTTP routes without changing the Protobuf contract.
+
+## Direct downloads
+
+If a registry or mirror cannot find this version, download the files below into a `vendor` folder in your project. Check their SHA-256 hashes against the list before installing.
+
 <ReleaseDownloads />
 
-Scanner Web includes the browser modules, TypeScript declarations, UI Kit, liveness panel, and WASM.
-The .NET SDK is packaged as `LindeId.Connector` and `LindeId.Connector.Contracts` at the same version.
+For Scanner Web, use the downloaded `.tgz`.
 
-## Install the SDKs
+<Tabs syncKey="scanner-package-manager">
+  <TabItem label="npm">
+    <Code lang="sh" code={`npm install ./vendor/linde-id-scanner-web-${sdkVersions.web}.tgz`} />
+  </TabItem>
+  <TabItem label="pnpm">
+    <Code lang="sh" code={`pnpm add ./vendor/linde-id-scanner-web-${sdkVersions.web}.tgz`} />
+  </TabItem>
+</Tabs>
 
-- [Install Scanner Web](/en/sdk-web/onboarding-desde-cero/).
-- [Set up the .NET SDK](/en/conector/ejemplo/).
-- [Deploy the application with Docker Compose](/en/inicio/instalacion/).
+For the .NET SDK, place both `.nupkg` files in the same folder. NuGet.org supplies third-party dependencies.
+
+<Code
+  lang="sh"
+  code={`dotnet add package LindeId.Connector --version ${sdkVersions.connector} --no-restore\ndotnet restore --source ./vendor --source https://api.nuget.org/v3/index.json`}
+/>
+
+[Source and release tags](https://github.com/Ruben890/linde-id/tags) · [Deploy with Docker Compose](/en/inicio/instalacion/)

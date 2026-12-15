@@ -10,7 +10,7 @@ import { sdkVersions } from '../../../sdk-distribution/sdk-versions';
 
 Usa el módulo **Scanner HTTP** del paquete `LindeId.Connector` si tu aplicación tiene una API ASP.NET Core y quieres usar las rutas del SDK para crear una sesión y emitir su credencial de captura. El SDK Web usa esa credencial para acceder a la verificación. Este módulo funciona por separado del [conector que consulta al emisor](/conector/ejemplo/).
 
-Puedes probar el módulo en el [ejemplo ejecutable Standalone con .NET](/sdk-web/standalone/#levanta-el-ejemplo-con-net).
+Puedes probar el módulo en el [flujo Standalone con .NET](/sdk-web/standalone/#conecta-tu-backend-net).
 
 Genera la clave desde **Admin → Apps → Ver detalle → API keys**. La [guía con capturas](/conector/credenciales-admin/#generar-la-api-key-del-scanner) muestra qué copiar y dónde configurar cada valor.
 
@@ -18,15 +18,9 @@ Genera la clave desde **Admin → Apps → Ver detalle → API keys**. La [guía
 
 Necesitas una API .NET 10 con autenticación, un almacén para vincular verificaciones al alta del usuario y acceso a un entorno Linde ID de prueba. Pide a su operador el origen HTTPS, la versión HTTP y una API key con los scopes de verificación necesarios para emitir credenciales de captura.
 
-Descarga los paquetes NuGet `LindeId.Connector` y `LindeId.Connector.Contracts` de la misma versión de [Paquetes e imágenes](/inicio/descargas/). Guárdalos juntos y ejecuta desde la carpeta de tu proyecto:
+Ejecuta el comando en el proyecto ASP.NET Core 10. NuGet instala `LindeId.Connector.Contracts` automáticamente. [Configura tu Gateway](/inicio/descargas/#dominio-por-instancia) antes de arrancar el servicio.
 
-<Code
-  lang="sh"
-  code={'dotnet add package LindeId.Connector --version 2.0.0 --no-restore\ndotnet restore --source /ruta/absoluta/a/los/paquetes --source https://api.nuget.org/v3/index.json'.replace(
-    '--version 2.0.0',
-    `--version ${sdkVersions.connector}`,
-  )}
-/>
+<Code lang="sh" code={`dotnet add package LindeId.Connector --version ${sdkVersions.connector}`} />
 
 ## 2. Configura y registra las rutas
 

@@ -9,7 +9,7 @@ Si tu backend es ASP.NET Core, sigue primero [SDK de backend para el Scanner](/c
 
 Crea una instancia por intento. Prepara el [proveedor de sesiones](/inicio/integracion/#conecta-el-navegador), un elemento de vídeo y la URL pública de la API con su versión.
 
-Puedes reutilizar el backend del [ejemplo ejecutable Standalone con .NET](/sdk-web/standalone/#levanta-el-ejemplo-con-net). Conserva el proveedor de sesiones y cambia el modo a `LindeIdMode.Headless`.
+Puedes reutilizar el backend del [flujo Standalone con .NET](/sdk-web/standalone/#conecta-tu-backend-net). Conserva el proveedor de sesiones y cambia el modo a `LindeIdMode.Headless`.
 
 ## Elige cómo construir la cámara
 

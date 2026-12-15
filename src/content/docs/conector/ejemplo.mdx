@@ -16,14 +16,11 @@ El ejemplo comprueba una cédula dominicana. `IAuthorizedIssuerClient` represent
 
 ## Instala los paquetes en un host .NET 10
 
-Descarga los paquetes NuGet `LindeId.Connector` y `LindeId.Connector.Contracts` de la misma versión desde [Paquetes e imágenes](/inicio/descargas/) y guárdalos juntos. Necesitas acceso a NuGet.org o a un espejo autorizado para restaurar las dependencias transitivas.
+Crea un worker .NET 10. NuGet instala `LindeId.Connector.Contracts` automáticamente. [Configura tu Gateway](/inicio/descargas/#dominio-por-instancia) antes de arrancar el servicio.
 
 <Code
   lang="sh"
-  code={'dotnet new worker -n IssuerBridge --framework net10.0 --no-restore\ncd IssuerBridge\ndotnet add package LindeId.Connector --version 2.0.0 --no-restore\ndotnet restore --source /ruta/absoluta/a/los/paquetes --source https://api.nuget.org/v3/index.json'.replace(
-    '--version 2.0.0',
-    `--version ${sdkVersions.connector}`,
-  )}
+  code={`dotnet new worker -n IssuerBridge --framework net10.0 --no-restore\ncd IssuerBridge\ndotnet add package LindeId.Connector --version ${sdkVersions.connector}`}
 />
 
 Usa un nombre de proyecto diferente de `LindeId.Connector` y `LindeId.Connector.Contracts`. NuGet considera esos identificadores sin distinguir mayúsculas y minúsculas. Si el proyecto coincide con un paquete, devuelve `NU1108`.

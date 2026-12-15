@@ -656,7 +656,7 @@ packages:
     resolution: {integrity: sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw==}
 
   '@linde-id/scanner-web@file:public/downloads/linde-id-scanner-web-2.0.0.tgz':
-    resolution: {integrity: sha512-DgDRQV4xT50dtnfYWfxR9uIEadPZ92jwJ8QmE54UoKmG9xyS4EzMPD6iJ+ZQdAU4VuHpiMx96WQz/yyqKgITeg==, tarball: file:public/downloads/linde-id-scanner-web-2.0.0.tgz}
+    resolution: {integrity: sha512-SqCKm2ePKJ/ngia9sZvQAAd7qDJ6erZ5gZuBAcHLk78FyIInzPfC2CD5XWjF4OG9TbctTkHjd3T8GXDIeM1CsA==, tarball: file:public/downloads/linde-id-scanner-web-2.0.0.tgz}
     version: 2.0.0
     peerDependencies:
       react: ^19.0.0
