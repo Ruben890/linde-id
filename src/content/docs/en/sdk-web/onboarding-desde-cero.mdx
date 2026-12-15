@@ -1,0 +1,22 @@
+---
+title: Build an onboarding flow
+description: Choose Standalone, Embedded, or Headless and connect your first identity verification.
+sidebar:
+  order: 3
+---
+
+import SdkVersions from '../../../../components/SdkVersions.astro';
+
+<SdkVersions sdk="web" />
+
+Identity verification is one step in onboarding. Create an authenticated server-side attempt, decide who
+owns the screens, and advance your own business flow only once the backend confirms the verification.
+
+| Option                                | UI                                     | Navigation                                      |
+| ------------------------------------- | -------------------------------------- | ----------------------------------------------- |
+| [Standalone](/en/sdk-web/standalone/) | SDK screens on a dedicated page        | The SDK manages the verification flow.          |
+| [Embedded](/en/sdk-web/embedded/)     | SDK screens inside an application step | Your application owns onboarding navigation.    |
+| [Headless](/en/sdk-web/headless/)     | Application screens                    | Your application owns each screen and the flow. |
+
+The stages are document selection, capture, validation, optional facial verification, and the
+authoritative backend result. For setup details, start with [Integrate a verification](/en/inicio/integracion/).

@@ -1,0 +1,154 @@
+---
+interface Props {
+  variant: 'default' | 'embedded';
+}
+
+const embedded = Astro.props.variant === 'embedded';
+---
+
+<div class="example" data-pagefind-ignore aria-label={embedded ? 'Vista personalizada de onboarding' : 'Vista incluida del escáner'}>
+  <div class="example-header">
+    <span class="example-brand">{embedded ? 'Tu organización' : 'Linde ID'}</span>
+    <span>{embedded ? 'Onboarding' : 'Verificación segura'}</span>
+  </div>
+  <div class="example-content">
+    {embedded && (
+      <ol class="steps">
+        <li>Datos personales</li>
+        <li aria-current="step">Verificación</li>
+        <li>Confirmación</li>
+      </ol>
+    )}
+    <div class="example-panel">
+      <strong>{embedded ? 'Confirma tu identidad' : '¿Qué documento vas a usar?'}</strong>
+      <p>{embedded ? 'Ya tenemos tu número. Sigue con la captura de la cédula.' : 'Elige el documento original que tienes contigo.'}</p>
+      <div class="example-document">
+        <span class="document-icon" aria-hidden="true"></span>
+        <span><strong>Cédula</strong><small>Frente y reverso</small></span>
+      </div>
+      {!embedded && (
+        <div class="example-document">
+          <span class="document-icon passport" aria-hidden="true"></span>
+          <span><strong>Pasaporte</strong><small>Foto de la página de datos</small></span>
+        </div>
+      )}
+      <span class="example-action">{embedded ? 'Abrir cámara' : 'Continuar'}</span>
+    </div>
+  </div>
+</div>
+
+<style>
+  .example {
+    overflow: hidden;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 1rem;
+    background: var(--sl-color-black);
+  }
+
+  .example-header,
+  .example-document,
+  .example-content {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0;
+  }
+
+  .example-header {
+    justify-content: space-between;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--sl-color-gray-5);
+    color: var(--sl-color-gray-2);
+    font-size: 0.8rem;
+  }
+
+  .example-brand {
+    font-weight: 700;
+    color: var(--sl-color-white);
+  }
+
+  .example-content {
+    align-items: stretch;
+    padding: 1rem;
+  }
+
+  .example-panel {
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  .example-panel > strong {
+    display: block;
+    color: var(--sl-color-white);
+    font-size: 1.2rem;
+    line-height: 1.3;
+  }
+
+  .example-panel p {
+    margin: 0.35rem 0 0.85rem;
+    font-size: 0.85rem;
+  }
+
+  .example-document {
+    padding: 0.7rem;
+    margin-block-end: 0.45rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.65rem;
+    font-size: 0.85rem;
+  }
+
+  small {
+    display: block;
+  }
+
+  .document-icon {
+    flex: none;
+    inline-size: 1.8rem;
+    block-size: 1.25rem;
+    border: 2px solid currentColor;
+    border-radius: 0.2rem;
+    color: var(--sl-color-accent);
+  }
+
+  .passport {
+    inline-size: 1.2rem;
+    block-size: 1.5rem;
+    margin-inline: 0.3rem;
+  }
+
+  .example-action {
+    display: block;
+    padding: 0.5rem;
+    margin-block-start: 0.9rem;
+    border-radius: 0.5rem;
+    background: #14654a;
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 650;
+    text-align: center;
+  }
+
+  .steps {
+    flex: 0 1 9.5rem;
+    padding-inline-start: 1.4rem;
+    margin: 0;
+    border-inline-end: 1px solid var(--sl-color-gray-5);
+    font-size: 0.75rem;
+  }
+
+  .steps [aria-current] {
+    font-weight: 700;
+    color: var(--sl-color-accent-high);
+  }
+
+  @media (max-width: 35rem) {
+    .example-content {
+      flex-direction: column;
+    }
+
+    .steps {
+      flex: initial;
+      border-inline-end: 0;
+    }
+  }
+</style>

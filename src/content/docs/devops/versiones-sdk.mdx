@@ -1,0 +1,26 @@
+---
+title: Versiones de SDK y encabezados HTTP
+description: Consulta las versiones de Scanner Web, Core WASM y Conector .NET y los encabezados HTTP de integración.
+---
+
+import SdkVersions from '../../../components/SdkVersions.astro';
+
+<SdkVersions />
+
+Scanner Web incluye el Core WASM. Los dos paquetes NuGet del Conector .NET usan la misma versión. Consulta [Paquetes e imágenes](/inicio/descargas/) para descargarlos e instalarlos.
+
+La etiqueta de imagen `LINDE_IMAGE_TAG` identifica el despliegue. `Api__Version`, `BFF_API_VERSION` y
+`ScannerHttp__ApiVersion` seleccionan las rutas HTTP. Usa el mismo valor en los procesos que llaman al servidor correspondiente.
+
+## Encabezados en las integraciones
+
+| Petición                                    | Encabezados y credenciales                                                                                |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Backend de tu organización → Linde ID       | `Authorization: ApiKey <clave>`. Envía `Idempotency-Key` en las operaciones que la requieren.             |
+| Scanner Web → Linde ID                      | `Authorization: Bearer <credencial-de-captura>`. El SDK la incorpora desde la sesión temporal autorizada. |
+| Navegador → Scanner HTTP de tu organización | Cookie de la app, `X-CSRF-TOKEN` en operaciones protegidas e `Idempotency-Key` donde corresponde.         |
+| Evento SSE reanudado                        | `Last-Event-ID` indica el último evento recibido cuando el cliente reanuda.                               |
+| Escrituras con concurrencia optimista       | En las rutas que lo exigen, envía el último `ETag` en `If-Match`.                                         |
+
+Envía `Content-Type: application/json` en las peticiones con cuerpo JSON. El Conector saliente configura
+`Connector__Id` y `Connector__Token` en el worker. El SDK se ocupa de autenticar su transporte.

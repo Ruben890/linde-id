@@ -1,0 +1,64 @@
+---
+title: Integrate Scanner Web in Standalone mode
+description: Run the Linde ID Scanner as a dedicated verification page.
+---
+
+import SdkScreens from '../../../../components/SdkScreens.astro';
+
+Standalone mounts the supplied screens and manages navigation on a page dedicated to verification.
+
+## Run the .NET example
+
+Configure a test deployment with a scoped API key and permit `http://localhost:5088` as a capture origin.
+From the repository root, build the SDK and start the example.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm scanner:web:build
+export ScannerHttp__Gateway=https://linde-pruebas.example.com
+export ScannerHttp__ApiVersion=v1
+printf 'API key del entorno de prueba: '
+read -rs ScannerHttp__ApiKey
+printf '\n'
+export ScannerHttp__ApiKey
+dotnet run --project examples/scanner-standalone
+```
+
+Open [the local example](http://localhost:5088/verificacion). It uses a development cookie and an in-memory
+session link. Reuse the server-side session provider if you later switch to Headless.
+
+## Configure and mount the SDK
+
+Keep a route for the verification page and its child paths. Mount the SDK once per attempt, handle completion,
+and dispose the instance when the user leaves. The example explicitly selects Spanish; set the localization
+language to `en` for English.
+
+```ts title="verification.ts"
+import '@linde-id/scanner-web/ui';
+import { createLindeIdSDK, LindeIdMode, type LindeIdSdkOptions } from '@linde-id/scanner-web';
+
+export function mountVerification(
+  host: HTMLElement,
+  apiBaseUrl: string,
+  sessions: LindeIdSdkOptions['sessions'],
+  onCompleted: NonNullable<LindeIdSdkOptions['events']>['onCompleted'],
+) {
+  const sdk = createLindeIdSDK({
+    mode: LindeIdMode.Standalone,
+    routing: { basePath: '/verificacion' },
+    sessions,
+    configureScanner: (builder) => {
+      builder.apiBaseUrl(apiBaseUrl);
+    },
+    appearance: { localization: { language: 'es' } },
+    events: { onCompleted },
+  });
+
+  sdk.mount(host);
+  return () => sdk.dispose();
+}
+```
+
+## Preview the screens
+
+<SdkScreens mode="standalone" />

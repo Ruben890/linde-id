@@ -1,0 +1,30 @@
+:root {
+  --sl-color-accent-low: #14392f;
+  --sl-color-accent: #73d7a6;
+  --sl-color-accent-high: #bcf7d6;
+  --sl-font: 'Inter', system-ui, sans-serif;
+}
+
+:root[data-theme='light'] {
+  --sl-color-accent-low: #e2f5e9;
+  --sl-color-accent: #14654a;
+  --sl-color-accent-high: #123d35;
+}
+
+.hero {
+  padding-block: clamp(2rem, 7vw, 6rem);
+}
+
+.hero h1 {
+  max-inline-size: 14ch;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.hero img {
+  max-inline-size: 12rem;
+}
+
+.site-title img {
+  border-radius: 0.45rem;
+}

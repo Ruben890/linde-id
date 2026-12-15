@@ -1,0 +1,7 @@
+/.astro/
+/public/downloads/*
+!/public/downloads/linde-id-scanner-web-2.0.0.tgz
+
+/node_modules/
+/dist/
+/.pnpm-store/

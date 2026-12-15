@@ -1,0 +1,37 @@
+---
+title: Platform architecture
+description: C4 context, containers, and components for Linde ID.
+sidebar:
+  order: 1
+---
+
+import C4Diagram from '../../../../components/C4Diagram.astro';
+import { contextDiagram, containerDiagram, componentDiagram } from '../../../../architecture/c4-diagrams';
+
+Linde ID is a .NET **modular monolith**. The API host composes business modules and their integrated workers.
+The Scanner runs in the browser. The Connector runs in organization infrastructure and talks to the Gateway
+over published contracts.
+
+## C4 context
+
+<C4Diagram diagram={contextDiagram} />
+
+The organization's Connector opens an outgoing gRPC or REST connection. The organization holds issuer credentials and
+the platform receives a normalized attestation.
+
+## C4 containers
+
+<C4Diagram diagram={containerDiagram} />
+
+The browser uploads to S3 using a temporary upload authorization. PostgreSQL persists verification state.
+Server-sent events carry progress to the browser.
+
+## API components
+
+<C4Diagram diagram={componentDiagram} />
+
+Documents hands off observations to ConnectorGateway. The Gateway delivers work to the organization's Connector.
+Kafka delivers operational outcomes to Verification so it can update the session.
+
+See [validation flow and workers](/en/arquitectura/flujo-validacion/) and the
+[modular monolith](/en/arquitectura/monolito-modular/). Diagram labels use the Spanish source diagrams.

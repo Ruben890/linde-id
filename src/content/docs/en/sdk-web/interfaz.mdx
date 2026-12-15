@@ -1,0 +1,91 @@
+---
+title: Camera, screens, and components
+description: Configure the browser camera and reuse document and liveness UI components.
+sidebar:
+  order: 2
+---
+
+Use the included UI to speed up integration or build your own markup around SDK capture and session behavior.
+Keep the video element alive while a review is in progress. Dispose the Scanner to release camera resources.
+
+## Camera configuration
+
+```ts
+import { ScannerBuilder } from '@linde-id/scanner-web';
+import { ScannerElement } from '@linde-id/scanner-web/ui';
+
+const scanner = new ScannerBuilder()
+  .apiBaseUrl(publicApiBase)
+  .sessionCredential(credential)
+  .video(video)
+  .useDefaultUi(true)
+  .ui({ logoUrl: '/brand/logo.svg', showHeader: true, showProgress: true })
+  .theme({ primaryColor: '#14654a', primaryTextColor: '#ffffff' })
+  .build();
+
+const widget = new ScannerElement();
+video.slot = 'camera';
+widget.append(video);
+widget.scanner = scanner;
+host.append(widget);
+```
+
+## Replace a built-in screen
+
+```tsx
+import { ViewStage, type ScannerScreenProps } from '@linde-id/scanner-web/ui';
+
+function CompanyCaptureGuide({ model }: ScannerScreenProps) {
+  return (
+    <section aria-labelledby="company-capture-title">
+      <h2 id="company-capture-title">Confirma tu identidad</h2>
+      <p>Sigue con la captura de la cédula que declaraste en el paso anterior.</p>
+      <button type="button" onClick={model.start} disabled={model.busy}>
+        Abrir cámara
+      </button>
+    </section>
+  );
+}
+
+widget.components = {
+  screens: { [ViewStage.Guide]: CompanyCaptureGuide },
+};
+```
+
+## Reuse the camera and verification components
+
+```ts
+const scanner = new ScannerBuilder()
+  .apiBaseUrl(publicApiBase)
+  .sessionCredential(credential)
+  .video(video)
+  .useDefaultUi(false)
+  .build();
+
+const removeHelp = scanner.onCaptureFeedback(({ message }) => {
+  help.textContent = message;
+});
+const removeEvents = scanner.on(updateVerificationUi);
+await scanner.start();
+
+// Al desmontar:
+removeHelp();
+removeEvents();
+scanner.dispose();
+```
+
+```tsx
+import { ScannerLivenessPanel, ScannerLivenessProgressState } from '@linde-id/scanner-web/liveness';
+import '@linde-id/scanner-web/liveness.css';
+
+<ScannerLivenessPanel
+  cameraHelp="Mira de frente y mantén el móvil estable."
+  progress={{
+    state: ScannerLivenessProgressState.Checking,
+    label: 'Prueba de vida',
+    message: 'Comparando tu rostro con la foto del documento…',
+  }}
+/>;
+```
+
+For independent examples, see [Headless by screen](/en/sdk-web/headless/).

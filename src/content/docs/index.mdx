@@ -1,0 +1,53 @@
+---
+title: Verificación de identidad para tu aplicación
+description: Integra captura documental, validación documental y prueba de vida con Linde ID.
+template: splash
+hero:
+  tagline: Integra la captura de cédula y pasaporte, valida el documento con tu organización y verifica la coincidencia facial.
+  image:
+    file: ../../assets/linde-mark.svg
+  actions:
+    - text: Empezar a integrar
+      link: /inicio/integracion/
+      icon: right-arrow
+    - text: Elegir modalidad del SDK Web
+      link: /sdk-web/onboarding-desde-cero/
+      variant: minimal
+---
+
+import { LinkCard, CardGrid } from '@astrojs/starlight/components';
+
+## Encuentra tu guía
+
+<CardGrid>
+  <LinkCard
+    title="SDK Web"
+    href="/sdk-web/onboarding-desde-cero/"
+    description="Elige cómo integrar el SDK y consulta ejemplos para cada modalidad."
+  />
+  <LinkCard
+    title="Conector .NET"
+    href="/conector/ejemplo/"
+    description="Consulta el ejemplo de un conector que lee una fuente emisora autorizada."
+  />
+  <LinkCard
+    title="Arquitectura"
+    href="/arquitectura/sistema/"
+    description="Recorre los frontends, el backend y el flujo de verificación."
+  />
+  <LinkCard
+    title="API y credenciales"
+    href="/inicio/integracion/"
+    description="Entiende dónde se crea la sesión y quién usa cada credencial."
+  />
+  <LinkCard
+    title="Documentos compatibles"
+    href="/inicio/documentos/"
+    description="Conoce las cédulas y pasaportes admitidos, y cómo tomar cada foto."
+  />
+  <LinkCard
+    title="Perfiles OCR"
+    href="/arquitectura/perfiles-ocr/"
+    description="Entiende cómo se lee el texto y cómo se incorpora un perfil de documento."
+  />
+</CardGrid>

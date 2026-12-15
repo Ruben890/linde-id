@@ -1,0 +1,183 @@
+---
+title: Ejemplo de Conector .NET
+description: Cómo consultar una fuente emisora autorizada y devolver una respuesta normalizada.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { sdkVersions } from '../../../sdk-distribution/sdk-versions';
+
+import SdkVersions from '../../../components/SdkVersions.astro';
+
+<SdkVersions sdk="connector" />
+
+El conector corre en el backend de la organización. Recibe una solicitud de consulta documental y devuelve una **atestación**, que indica qué respondió la fuente y aporta los campos necesarios para la comparación. La organización conserva las credenciales y el acceso al emisor.
+
+El ejemplo comprueba una cédula dominicana. `IAuthorizedIssuerClient` representa el cliente que tu organización ya usa para consultar al emisor con autorización. La URL, la autenticación y el formato de la respuesta se definen según el acuerdo con esa fuente. En este ejemplo, el cliente devuelve `null` solo cuando el emisor confirma que no encontró el documento y señala los fallos de comunicación mediante una excepción.
+
+## Instala los paquetes en un host .NET 10
+
+Descarga los paquetes NuGet `LindeId.Connector` y `LindeId.Connector.Contracts` de la misma versión desde [Paquetes e imágenes](/inicio/descargas/) y guárdalos juntos. Necesitas acceso a NuGet.org o a un espejo autorizado para restaurar las dependencias transitivas.
+
+<Code
+  lang="sh"
+  code={'dotnet new worker -n IssuerBridge --framework net10.0 --no-restore\ncd IssuerBridge\ndotnet add package LindeId.Connector --version 2.0.0 --no-restore\ndotnet restore --source /ruta/absoluta/a/los/paquetes --source https://api.nuget.org/v3/index.json'.replace(
+    '--version 2.0.0',
+    `--version ${sdkVersions.connector}`,
+  )}
+/>
+
+Usa un nombre de proyecto diferente de `LindeId.Connector` y `LindeId.Connector.Contracts`. NuGet considera esos identificadores sin distinguir mayúsculas y minúsculas. Si el proyecto coincide con un paquete, devuelve `NU1108`.
+
+Obtén el [Tenant ID y la credencial del Conector en Admin](/conector/credenciales-admin/). Solicita al operador el origen HTTPS del Gateway del entorno de prueba. Inyecta `Connector__Gateway`, `Connector__Id` y `Connector__Token` en el proceso del worker. El transporte predeterminado es gRPC. Configura `Connector__Transport=Rest` si el operador habilitó long polling en el origen que te entregó.
+
+## 1. Consulta al emisor
+
+El adaptador comprueba que la solicitud corresponde a la organización, al país emisor `DOM` y al tipo de documento configurado. Envía el número al cliente autorizado y pasa el token de cancelación.
+
+```csharp title="DominicanIssuerAdapter.cs"
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using Commons.Contracts.Connector.V1;
+using LindeId.Connector.Documents.DTOs;
+using LindeId.Connector.Documents.Interfaces;
+
+public sealed record IssuerCompany(Guid TenantId);
+
+public sealed record IssuerIdentity(
+    string DocumentNumber,
+    string GivenNames,
+    string FamilyNames,
+    DateOnly BirthDate,
+    string NationalityAlpha3);
+
+public interface IAuthorizedIssuerClient
+{
+    Task<IssuerIdentity?> FindDominicanNationalIdAsync(
+        string documentNumber,
+        CancellationToken cancellationToken);
+}
+
+public sealed class DominicanIssuerAdapter(
+    IssuerCompany company,
+    IAuthorizedIssuerClient issuer) : IDocumentIssuerAdapter<IssuerIdentity?>
+{
+    public Task<IssuerIdentity?> QueryAsync(
+        DocumentScannedEvent document,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (document.TenantId != company.TenantId ||
+            document.IssuingCountryAlpha3 != "DOM" ||
+            document.DocumentType != DocumentType.NationalId)
+        {
+            throw new InvalidOperationException("La consulta está fuera del alcance del emisor.");
+        }
+
+        var documentNumber = document.Identity.DocumentNumber;
+        if (string.IsNullOrWhiteSpace(documentNumber))
+        {
+            throw new ArgumentException("La consulta requiere el número documental.", nameof(document));
+        }
+
+        return issuer.FindDominicanNationalIdAsync(documentNumber, cancellationToken);
+    }
+}
+```
+
+## 2. Traduce la respuesta al contrato
+
+El mapper devuelve una atestación con el estado de la consulta. La plataforma compara los campos de identidad de la fuente con los extraídos del documento y conserva la decisión final de la verificación.
+
+```csharp title="DominicanIssuerMapper.cs"
+using System.Globalization;
+using Commons.Contracts.Connector.V1;
+using LindeId.Connector.Documents.Interfaces;
+
+public sealed class DominicanIssuerMapper : IDocumentIssuerMapper<IssuerIdentity?>
+{
+    private const string Source = "authorized-dominican-issuer";
+
+    public DocumentIssuerAttestation Map(IssuerIdentity? identity)
+    {
+        if (identity is null)
+        {
+            return new()
+            {
+                Status = ValidationStatus.NotVerified,
+                Source = Source
+            };
+        }
+
+        return new()
+        {
+            Status = ValidationStatus.Verified,
+            Source = Source,
+            IssuingCountryAlpha3 = "DOM",
+            DocumentType = DocumentType.NationalId,
+            DocumentNumber = identity.DocumentNumber,
+            Identity = new IdentityRecord
+            {
+                GivenNames = identity.GivenNames,
+                FamilyNames = identity.FamilyNames,
+                DateOfBirthIso = identity.BirthDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                NationalityAlpha3 = identity.NationalityAlpha3
+            }
+        };
+    }
+}
+```
+
+## 3. Registra el adaptador y comprueba el servicio
+
+En `Program.cs`, usa el `builder` del worker y registra tu implementación de `IAuthorizedIssuerClient`. Configura `Issuer__TenantId` con el identificador de organización del entorno de prueba. El SDK requiere registrar un observador para activar la recepción de documentos. Este ejemplo registra la recepción sin incluir datos del documento.
+
+```csharp
+using LindeId.Connector.Composition;
+
+if (!Guid.TryParse(builder.Configuration["Issuer:TenantId"], out var tenantId) ||
+    tenantId == Guid.Empty)
+{
+    throw new InvalidOperationException("Configura Issuer__TenantId con el Tenant ID que muestra Admin.");
+}
+
+builder.Services.AddSingleton(new IssuerCompany(tenantId));
+builder.Services.AddLindeIdConnector(builder.Configuration)
+    .AddDocumentObserver<IssuerDocumentObserver>()
+    .AddDocumentIssuer<IssuerIdentity?, DominicanIssuerAdapter, DominicanIssuerMapper>();
+```
+
+```csharp title="IssuerDocumentObserver.cs"
+using System.Threading;
+using System.Threading.Tasks;
+using LindeId.Connector.Abstractions;
+using LindeId.Connector.Documents.DTOs;
+using LindeId.Connector.Documents.Policies.DTOs;
+using Microsoft.Extensions.Logging;
+
+public sealed class IssuerDocumentObserver(ILogger<IssuerDocumentObserver> logger) : IDocumentScannedObserver
+{
+    public Task OnDocumentScannedAsync(
+        DocumentScannedEvent document,
+        DocumentAcceptanceResult acceptance,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        logger.LogDebug("Received a document observation.");
+        return Task.CompletedTask;
+    }
+}
+```
+
+Arranca el host con `dotnet run --no-restore`. Comprueba que el conector se registra y, desde una app de prueba con consulta a fuente autorizada, envía una verificación de prueba. Comprueba la recepción del trabajo y el resultado de comparación en la plataforma. Si se interrumpe temporalmente el gateway, verifica que el host siga activo y vuelva a registrarse al recuperar la conexión. Si faltan opciones obligatorias, corrígelas y reinicia el servicio.
+
+## Qué ocurre con cada respuesta
+
+| Respuesta del emisor                | Resultado del conector                                                                                                      |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Confirma que existe una ficha       | Devuelve `Verified` con los campos autorizados para que la plataforma los compare.                                          |
+| Confirma que el documento no existe | Devuelve `NotVerified` sin datos de identidad.                                                                              |
+| La consulta falla o se cancela      | Propaga el fallo o la cancelación. El conector conserva la diferencia entre una fuente indisponible y un documento ausente. |
+
+Las pruebas locales con un registro ficticio viven en un proyecto separado. Los paquetes distribuidos contienen el SDK y sus contratos.

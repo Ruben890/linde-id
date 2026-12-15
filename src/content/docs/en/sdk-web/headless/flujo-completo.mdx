@@ -1,0 +1,26 @@
+---
+title: Complete Headless flow in React
+description: Combine React screens, the camera, processing status, and result handling.
+sidebar:
+  order: 12
+---
+
+import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
+import companyView from '../../../../../examples/CompanyVerification.tsx?raw';
+import companyFlow from '../../../../../examples/use-company-verification.ts?raw';
+
+The example handles national IDs and passports, photo review, the server-authoritative document result,
+and a custom liveness callback. The UI and flow coordination live in separate modules.
+
+<Tabs>
+  <TabItem label="Screens">
+    <Code code={companyView} lang="tsx" title="CompanyVerification.tsx" />
+  </TabItem>
+  <TabItem label="Session, camera, and events">
+    <Code code={companyFlow} lang="ts" title="use-company-verification.ts" />
+  </TabItem>
+</Tabs>
+
+Mount `CompanyVerification` with your authorized `sessions` provider and `verifyFace` adapter. Supply
+`configurePairing` when desktop-to-phone handoff is enabled. Use the server result to advance the onboarding
+and keep capture credentials in memory.

@@ -1,0 +1,26 @@
+---
+title: SDK versions and HTTP headers
+description: Check Scanner Web, WASM Core, and .NET Connector versions and find the HTTP headers used for integration.
+---
+
+import SdkVersions from '../../../../components/SdkVersions.astro';
+
+<SdkVersions />
+
+WASM Core is included in Scanner Web. Both .NET Connector NuGet packages use the same version. See [packages and images](/en/inicio/descargas/) for downloads and installation.
+
+## HTTP headers
+
+Image tags identify deployments. Coordinate `Api__Version`, `BFF_API_VERSION`, and
+`ScannerHttp__ApiVersion` for the relevant HTTP routes.
+
+| Request                                   | Headers                                                               |
+| ----------------------------------------- | --------------------------------------------------------------------- |
+| Organization backend → Linde ID           | `Authorization: ApiKey <key>` and `Idempotency-Key` where required.   |
+| Scanner Web → Linde ID                    | `Authorization: Bearer <temporary-capture-credential>`.               |
+| Browser → the organization’s Scanner HTTP | App cookie and, where required, `X-CSRF-TOKEN` and `Idempotency-Key`. |
+| SSE reconnection                          | `Last-Event-ID` to resume from the last received event.               |
+| Optimistic writes                         | Send the latest `ETag` in `If-Match` where required.                  |
+
+Use `Content-Type: application/json` for JSON bodies. The outgoing Connector handles transport
+authentication with `Connector__Id` and `Connector__Token`.

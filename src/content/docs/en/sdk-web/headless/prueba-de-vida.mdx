@@ -1,0 +1,38 @@
+---
+title: Custom liveness in Headless
+description: Connect the facial provider and present liveness and comparison states.
+sidebar:
+  order: 10
+---
+
+The application controls the facial UI. Use an authorized backend integration to create the provider
+challenge, show that camera experience, and wait for the verified backend result.
+
+## Provide a status region
+
+```html
+<section aria-labelledby="face-title">
+  <h2 id="face-title">Prueba de vida</h2>
+  <div id="provider-camera"></div>
+  <p id="face-status" role="status">Colócate en un lugar bien iluminado.</p>
+  <button type="button" id="start-face">Iniciar prueba de vida</button>
+  <button type="button" id="cancel-face" hidden>Cancelar prueba</button>
+</section>
+```
+
+## Implement the liveness screen flow
+
+```ts
+import type { SessionResult } from '@linde-id/scanner-web';
+
+export async function runFaceChallenge(
+  session: SessionResult,
+  provider: (session: SessionResult, signal: AbortSignal) => Promise<void>,
+  signal: AbortSignal,
+  status: HTMLElement,
+) {
+  await provider(session, signal);
+  signal.throwIfAborted();
+  status.textContent = 'Esperando la confirmación del servidor…';
+}
+```

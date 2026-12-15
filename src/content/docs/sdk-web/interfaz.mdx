@@ -1,0 +1,116 @@
+---
+title: Cámara, pantallas y componentes
+description: Configura la cámara, adapta las pantallas y reutiliza los componentes de captura documental y prueba de vida del Scanner Web.
+sidebar:
+  order: 2
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+import VerificationExample from '../../../components/VerificationExample.astro';
+
+## Cómo se ve cada integración
+
+<Tabs>
+  <TabItem label="Pantalla incluida">
+    <VerificationExample variant="default" />
+    <p>El UI Kit ofrece los documentos habilitados y guía la captura.</p>
+  </TabItem>
+  <TabItem label="Onboarding personalizado">
+    <VerificationExample variant="embedded" />
+    <p>Tu aplicación conserva su navegación y presenta la cámara dentro de su propio paso.</p>
+  </TabItem>
+</Tabs>
+
+La entrada principal gestiona captura y sesión. La entrada `/ui` incluye el Web Component y componentes React. Puedes conservar el flujo incluido y sustituir solo una pantalla.
+
+## UI incluida
+
+```ts
+import { ScannerBuilder } from '@linde-id/scanner-web';
+import { ScannerElement } from '@linde-id/scanner-web/ui';
+
+const scanner = new ScannerBuilder()
+  .apiBaseUrl(publicApiBase)
+  .sessionCredential(credential)
+  .video(video)
+  .useDefaultUi(true)
+  .ui({ logoUrl: '/brand/logo.svg', showHeader: true, showProgress: true })
+  .theme({ primaryColor: '#14654a', primaryTextColor: '#ffffff' })
+  .build();
+
+const widget = new ScannerElement();
+video.slot = 'camera';
+widget.append(video);
+widget.scanner = scanner;
+host.append(widget);
+```
+
+Cédula usa frente y reverso con controles de calidad. El modo automático está habilitado por defecto. Para revisión manual, usa `.automaticCapture(false)` y configura la vista previa y el reintento. Pasaporte usa una foto de la página de datos en JPEG o PNG. `.passportPhotoMaxMegabytes(12)` fija el límite decimal en MB y puede ajustarse dentro de los límites del servidor.
+
+## Combinar pantallas
+
+El ejemplo personalizado de la vista previa usa un flujo configurado para cédula. Asigna el componente React a `widget.components` o `appearance.components` si usas onboarding. Si ofreces pasaporte, conserva también el selector de foto en su guía.
+
+```tsx
+import { ViewStage, type ScannerScreenProps } from '@linde-id/scanner-web/ui';
+
+function CompanyCaptureGuide({ model }: ScannerScreenProps) {
+  return (
+    <section aria-labelledby="company-capture-title">
+      <h2 id="company-capture-title">Confirma tu identidad</h2>
+      <p>Sigue con la captura de la cédula que declaraste en el paso anterior.</p>
+      <button type="button" onClick={model.start} disabled={model.busy}>
+        Abrir cámara
+      </button>
+    </section>
+  );
+}
+
+widget.components = {
+  screens: { [ViewStage.Guide]: CompanyCaptureGuide },
+};
+```
+
+También puedes reemplazar `header`, `progress`, `button`, `passportTakePhoto` y `passportUploadPhoto`. Al personalizar los controles de pasaporte, conserva el selector y su handler para aplicar los tipos y tamaños permitidos.
+
+## Interfaz propia y cámara
+
+```ts
+const scanner = new ScannerBuilder()
+  .apiBaseUrl(publicApiBase)
+  .sessionCredential(credential)
+  .video(video)
+  .useDefaultUi(false)
+  .build();
+
+const removeHelp = scanner.onCaptureFeedback(({ message }) => {
+  help.textContent = message;
+});
+const removeEvents = scanner.on(updateVerificationUi);
+await scanner.start();
+
+// Al desmontar:
+removeHelp();
+removeEvents();
+scanner.dispose();
+```
+
+En headless, conecta la ayuda de cámara antes de iniciar y presenta las instrucciones del SDK. Para reemplazar la captura, usa `.camera(adapter)` con un `CameraAdapter`. En escritorio puedes mostrar el QR mediante `scanner.showPairing(canvas)` si configuraste el proveedor de emparejamiento.
+
+## Prueba de vida
+
+```tsx
+import { ScannerLivenessPanel, ScannerLivenessProgressState } from '@linde-id/scanner-web/liveness';
+import '@linde-id/scanner-web/liveness.css';
+
+<ScannerLivenessPanel
+  cameraHelp="Mira de frente y mantén el móvil estable."
+  progress={{
+    state: ScannerLivenessProgressState.Checking,
+    label: 'Prueba de vida',
+    message: 'Comparando tu rostro con la foto del documento…',
+  }}
+/>;
+```
+
+Pasa la vista de cámara en `camera`, y el cierre en `cancel`. `ScannerLivenessProgress` se puede usar por separado. Para sustituirlo pasa `Progress` con los estados `Checking` y `Pending`. El backend confirma la prueba y la comparación con el retrato de la cédula o el pasaporte. Un proveedor alternativo requiere su adaptador de cámara y la integración correspondiente en el backend.

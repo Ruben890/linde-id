@@ -1,0 +1,46 @@
+---
+title: Modalidades del SDK
+description: Compara Standalone, Embedded y Headless para elegir cuánto control necesitas sobre las pantallas del Scanner Web de Linde ID.
+sidebar:
+  order: 1
+---
+
+Elige una modalidad según quién debe dibujar las pantallas y controlar la navegación del alta.
+
+## Qué controla tu aplicación
+
+| Modalidad  | Pantallas                                  | Navegación                                     | Integración                                               |
+| ---------- | ------------------------------------------ | ---------------------------------------------- | --------------------------------------------------------- |
+| Standalone | UI Kit incluido                            | El SDK puede reflejar las etapas en la URL     | Página de verificación dedicada.                          |
+| Embedded   | UI Kit en el contenedor de la organización | El host decide cómo entrar, volver y continuar | Paso de un onboarding existente.                          |
+| Headless   | Interfaz completa de la organización       | El host controla rutas y decisiones visuales   | Cámara, sesión y eventos mediante los contratos públicos. |
+
+[Standalone](/sdk-web/standalone/) · [Embedded](/sdk-web/embedded/) · [Headless](/sdk-web/headless/)
+
+## ¿Cuál te conviene?
+
+### Standalone · Enviar al usuario a una página completa
+
+Úsalo si quieres terminar la integración con pocas pantallas propias. Por ejemplo, un comercio envía a su cliente desde el registro a una página de verificación. El SDK muestra la elección del documento, la captura y el resultado. Tu aplicación prepara la sesión y decide qué hacer cuando recibe `onCompleted`.
+
+**Necesitas** una página donde montar el SDK y un backend para crear la sesión. **Puedes prescindir** de formularios, cámara y pantallas de error propios.
+
+### Embedded · Añadir la verificación como paso
+
+Úsalo si ya tienes un proceso de alta. Por ejemplo, una fintech pide el número de cédula en el paso anterior y después muestra nuestro escáner dentro del mismo portal. El cliente conserva el encabezado, la navegación y el contexto de la organización.
+
+**Necesitas** un contenedor en el paso de verificación y handlers para volver o avanzar. Si ya tienes el número, puedes pasarlo a `receiveDni` o `receivePassport`. **Puedes prescindir** de construir la pantalla de cámara y el flujo visual de captura.
+
+### Headless · Diseñar toda la experiencia
+
+Úsalo cuando tu aplicación deba seguir un sistema de diseño propio, por ejemplo con un formulario, una cámara y mensajes que se comportan de forma distinta según el canal. El **motor del SDK** mantiene la sesión, captura las imágenes, aplica los controles y comunica los estados. Tu UI decide qué mostrar.
+
+**Necesitas** diseñar y probar la selección de documento, los permisos de cámara, la ayuda de captura, la espera, los errores y el resultado. Usa [interfaz propia y cámara](/sdk-web/interfaz/#interfaz-propia-y-cámara) para ver cómo conectar esas piezas. Si tu objetivo es poner tu marca o cambiar uno o dos componentes, normalmente basta Embedded con personalización visual.
+
+## Términos que vas a encontrar
+
+- **Onboarding** es el recorrido de registro o alta de tu cliente.
+- **UI Kit** es el conjunto de pantallas y componentes que incluye el SDK.
+- **Sesión** es un intento de verificación creado por el backend, con un identificador y una hora de expiración.
+- **Callback** es una función de tu aplicación que el SDK llama cuando ocurre algo, por ejemplo cuando termina la verificación.
+- **Adaptador** conecta una parte del SDK con otra implementación, como una cámara propia o un proveedor de prueba de vida.

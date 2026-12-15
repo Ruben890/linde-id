@@ -1,0 +1,172 @@
+---
+title: .NET Connector example
+description: Query an authorized issuer from .NET and return a normalized attestation.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { sdkVersions } from '../../../../sdk-distribution/sdk-versions';
+
+import SdkVersions from '../../../../components/SdkVersions.astro';
+
+<SdkVersions sdk="connector" />
+
+The outgoing Connector runs inside the organization's backend. It receives a document query job and returns an
+attestation with the issuer result and the fields needed for comparison. The organization manages issuer access
+and credentials in its own infrastructure.
+
+## Install the packages and get credentials
+
+<Code
+  lang="sh"
+  code={'dotnet new worker -n IssuerBridge --framework net10.0 --no-restore\ncd IssuerBridge\ndotnet add package LindeId.Connector --version 2.0.0 --no-restore\ndotnet restore --source /ruta/absoluta/a/los/paquetes --source https://api.nuget.org/v3/index.json'.replace(
+    '--version 2.0.0',
+    `--version ${sdkVersions.connector}`,
+  )}
+/>
+
+Get the environment's Tenant ID, connector ID, and token from [Admin](/en/conector/credenciales-admin/).
+Configure `Issuer__TenantId`, `Connector__Id`, `Connector__Token`, and `Connector__Gateway` in the worker.
+The Gateway's default transport is gRPC. Use `Connector__Transport=Rest` only when the operator exposes REST long polling.
+
+## Query the authorized issuer
+
+The adapter accepts the configured tenant and document type, forwards cancellation, and calls the organization's
+authorized client. Return `null` for a confirmed missing record and propagate a provider failure.
+
+```csharp title="DominicanIssuerAdapter.cs"
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using Commons.Contracts.Connector.V1;
+using LindeId.Connector.Documents.DTOs;
+using LindeId.Connector.Documents.Interfaces;
+
+public sealed record IssuerCompany(Guid TenantId);
+
+public sealed record IssuerIdentity(
+    string DocumentNumber,
+    string GivenNames,
+    string FamilyNames,
+    DateOnly BirthDate,
+    string NationalityAlpha3);
+
+public interface IAuthorizedIssuerClient
+{
+    Task<IssuerIdentity?> FindDominicanNationalIdAsync(
+        string documentNumber,
+        CancellationToken cancellationToken);
+}
+
+public sealed class DominicanIssuerAdapter(
+    IssuerCompany company,
+    IAuthorizedIssuerClient issuer) : IDocumentIssuerAdapter<IssuerIdentity?>
+{
+    public Task<IssuerIdentity?> QueryAsync(
+        DocumentScannedEvent document,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (document.TenantId != company.TenantId ||
+            document.IssuingCountryAlpha3 != "DOM" ||
+            document.DocumentType != DocumentType.NationalId)
+        {
+            throw new InvalidOperationException("La consulta está fuera del alcance del emisor.");
+        }
+
+        var documentNumber = document.Identity.DocumentNumber;
+        if (string.IsNullOrWhiteSpace(documentNumber))
+        {
+            throw new ArgumentException("La consulta requiere el número documental.", nameof(document));
+        }
+
+        return issuer.FindDominicanNationalIdAsync(documentNumber, cancellationToken);
+    }
+}
+```
+
+## Map the response
+
+```csharp title="DominicanIssuerMapper.cs"
+using System.Globalization;
+using Commons.Contracts.Connector.V1;
+using LindeId.Connector.Documents.Interfaces;
+
+public sealed class DominicanIssuerMapper : IDocumentIssuerMapper<IssuerIdentity?>
+{
+    private const string Source = "authorized-dominican-issuer";
+
+    public DocumentIssuerAttestation Map(IssuerIdentity? identity)
+    {
+        if (identity is null)
+        {
+            return new()
+            {
+                Status = ValidationStatus.NotVerified,
+                Source = Source
+            };
+        }
+
+        return new()
+        {
+            Status = ValidationStatus.Verified,
+            Source = Source,
+            IssuingCountryAlpha3 = "DOM",
+            DocumentType = DocumentType.NationalId,
+            DocumentNumber = identity.DocumentNumber,
+            Identity = new IdentityRecord
+            {
+                GivenNames = identity.GivenNames,
+                FamilyNames = identity.FamilyNames,
+                DateOfBirthIso = identity.BirthDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                NationalityAlpha3 = identity.NationalityAlpha3
+            }
+        };
+    }
+}
+```
+
+## Register the observer and adapter
+
+Register your `IAuthorizedIssuerClient` implementation with dependency injection before starting the host.
+
+```csharp
+using LindeId.Connector.Composition;
+
+if (!Guid.TryParse(builder.Configuration["Issuer:TenantId"], out var tenantId) ||
+    tenantId == Guid.Empty)
+{
+    throw new InvalidOperationException("Configura Issuer__TenantId con el Tenant ID que muestra Admin.");
+}
+
+builder.Services.AddSingleton(new IssuerCompany(tenantId));
+builder.Services.AddLindeIdConnector(builder.Configuration)
+    .AddDocumentObserver<IssuerDocumentObserver>()
+    .AddDocumentIssuer<IssuerIdentity?, DominicanIssuerAdapter, DominicanIssuerMapper>();
+```
+
+```csharp title="IssuerDocumentObserver.cs"
+using System.Threading;
+using System.Threading.Tasks;
+using LindeId.Connector.Abstractions;
+using LindeId.Connector.Documents.DTOs;
+using LindeId.Connector.Documents.Policies.DTOs;
+using Microsoft.Extensions.Logging;
+
+public sealed class IssuerDocumentObserver(ILogger<IssuerDocumentObserver> logger) : IDocumentScannedObserver
+{
+    public Task OnDocumentScannedAsync(
+        DocumentScannedEvent document,
+        DocumentAcceptanceResult acceptance,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        logger.LogDebug("Received a document observation.");
+        return Task.CompletedTask;
+    }
+}
+```
+
+Run `dotnet run --no-restore`, verify registration, and submit a test verification from the authorized app.
+Check delivery and comparison results in Linde ID. During a transient Gateway interruption, the connector
+reconnects while the worker remains running.

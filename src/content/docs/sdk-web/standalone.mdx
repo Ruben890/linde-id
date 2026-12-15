@@ -1,0 +1,82 @@
+---
+title: Integrar el Scanner Web en modo Standalone
+description: Monta las pantallas del SDK en una página de verificación dedicada.
+sidebar:
+  label: Standalone
+  order: 3.1
+---
+
+import SdkScreens from '../../../components/SdkScreens.astro';
+
+Usa **Standalone** cuando quieras enviar al cliente a una página dedicada. Configuras el SDK una vez por intento. El SDK dibuja las pantallas y gestiona la navegación y el progreso de la verificación.
+
+## Levanta el ejemplo con .NET
+
+El proyecto `examples/scanner-standalone` sirve esta página y usa Scanner HTTP para emitir credenciales. Necesitas
+un entorno Linde ID de prueba, una API key con los scopes de verificación y el origen
+`http://localhost:5088` en su configuración de CORS. Habilita ese origen también en el almacenamiento si vas a
+probar cargas directas.
+
+Sigue la [guía de Admin con capturas](/conector/credenciales-admin/#generar-la-api-key-del-scanner) para generar la clave de prueba y configurar el origen que le corresponde.
+
+Desde la raíz del repositorio, en Bash o Zsh:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm scanner:web:build
+export ScannerHttp__Gateway=https://linde-pruebas.example.com
+export ScannerHttp__ApiVersion=v1
+printf 'API key del entorno de prueba: '
+read -rs ScannerHttp__ApiKey
+printf '\n'
+export ScannerHttp__ApiKey
+dotnet run --project examples/scanner-standalone
+```
+
+Sustituye el origen y la versión por los de tu instalación. Abre [la página local](http://localhost:5088/verificacion),
+inicia una verificación con datos de prueba y comprueba que tu backend devuelve el identificador de sesión y la
+credencial temporal. La aplicación local usa una cookie de prueba y conserva la propiedad de la sesión en memoria.
+En escritorio, conecta el [traspaso por QR](/sdk-web/headless/qr/) para continuar la captura en un teléfono.
+
+Para llevar este backend a una pantalla propia, conserva el proveedor de sesiones y cambia a
+[Headless](/sdk-web/headless/configuracion/). Para conectar la consulta al emisor, registra el Observer y tu
+adaptador con el [Conector .NET](/conector/ejemplo/). El ejemplo Standalone arranca con el módulo
+[Scanner HTTP](/conector/backend-scanner/).
+
+## Configura y monta el SDK
+
+Reserva un contenedor en `/verificacion`. Tu servidor crea una [sesión temporal](/inicio/integracion/#ejemplo-servidor-a-servidor) y la entrega al SDK por medio de `sessions`. Configura tu router o alojamiento para que la página también responda bajo `/verificacion/*`.
+
+```ts title="verification.ts"
+import '@linde-id/scanner-web/ui';
+import { createLindeIdSDK, LindeIdMode, type LindeIdSdkOptions } from '@linde-id/scanner-web';
+
+export function mountVerification(
+  host: HTMLElement,
+  apiBaseUrl: string,
+  sessions: LindeIdSdkOptions['sessions'],
+  onCompleted: NonNullable<LindeIdSdkOptions['events']>['onCompleted'],
+) {
+  const sdk = createLindeIdSDK({
+    mode: LindeIdMode.Standalone,
+    routing: { basePath: '/verificacion' },
+    sessions,
+    configureScanner: (builder) => {
+      builder.apiBaseUrl(apiBaseUrl);
+    },
+    appearance: { localization: { language: 'es' } },
+    events: { onCompleted },
+  });
+
+  sdk.mount(host);
+  return () => sdk.dispose();
+}
+```
+
+`mount` coloca la interfaz en tu página. Usa `onCompleted` para continuar la operación de tu aplicación y llama a la función devuelta al salir de la página.
+
+## Pantallas del SDK
+
+Cambia **Pantalla** para ver el inicio, la selección del documento, la captura de cédula o pasaporte, la validación, el paso facial y el resultado. Esta vista usa una sesión ficticia y mantiene la cámara apagada.
+
+<SdkScreens mode="standalone" />

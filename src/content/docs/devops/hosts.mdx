@@ -1,0 +1,200 @@
+---
+title: Ejecutar API y Admin por separado
+description: Arranca la API integrada, el host HTTP de Admin o su portal y BFF con la misma imagen Linde ID.
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+Los servicios `api` y `admin` usan la misma imagen de `LindeId.Api.dll`. Su rol de procesamiento determina qué
+trabajo en segundo plano se ejecuta. El ingreso de red define qué rutas son accesibles desde cada origen.
+
+| Servicio       | Rol                           | Uso                                                                                 |
+| -------------- | ----------------------------- | ----------------------------------------------------------------------------------- |
+| `api`          | `Processing__Role=Integrated` | API, ingesta, outbox, OCR/MRZ, validación y limpieza.                               |
+| `admin`        | `Processing__Role=HttpOnly`   | Instancia HTTP para el panel privado. La API integrada completa las verificaciones. |
+| `admin-portal` | Nginx                         | Sirve la interfaz bajo `/admin/` y reenvía sus solicitudes al BFF.                  |
+| `admin-bff`    | Express                       | Conecta el portal Admin con el host API privado.                                    |
+
+`HttpOnly` sigue registrando las rutas HTTP y validando la configuración del backend. Mantén las rutas de
+administración y recuperación detrás del ingreso privado autorizado, incluso si ejecutas una única instancia.
+
+## Solo host API
+
+Ejecuta estos comandos desde la raíz después de [preparar las dependencias](/devops/preparacion/).
+Se inicia el backend sin publicar el portal Admin.
+
+<Tabs syncKey="devops-shell">
+<TabItem label="macOS / Linux">
+
+```sh
+linde_compose up -d --build --wait api
+curl --fail "http://127.0.0.1:${PUBLIC_API_PORT:-5084}/health/ready"
+linde_compose logs --tail 100 api
+```
+
+</TabItem>
+<TabItem label="Windows PowerShell">
+
+```powershell
+linde_compose up -d --build --wait api
+$port = if ($env:PUBLIC_API_PORT) { $env:PUBLIC_API_PORT } else { '5084' }
+curl.exe --fail "http://127.0.0.1:$port/health/ready"
+linde_compose logs --tail 100 api
+```
+
+</TabItem>
+</Tabs>
+
+## Solo host Admin o Admin con interfaz
+
+Para ejecutar únicamente la instancia HTTP administrativa:
+
+<Tabs syncKey="devops-shell">
+<TabItem label="macOS / Linux">
+
+```sh
+linde_compose up -d --build --wait admin
+curl --fail "http://127.0.0.1:${ADMIN_API_PORT:-5085}/health/ready"
+```
+
+</TabItem>
+<TabItem label="Windows PowerShell">
+
+```powershell
+linde_compose up -d --build --wait admin
+$port = if ($env:ADMIN_API_PORT) { $env:ADMIN_API_PORT } else { '5085' }
+curl.exe --fail "http://127.0.0.1:$port/health/ready"
+```
+
+</TabItem>
+</Tabs>
+
+Para abrir también el panel, inicia `admin-portal`. Compose incluye su BFF y el host administrativo.
+
+<Tabs syncKey="devops-shell">
+<TabItem label="macOS / Linux">
+
+```sh
+linde_compose up -d --build --wait admin-portal
+curl --fail "http://127.0.0.1:${ADMIN_WEB_PORT:-5185}/health/live"
+```
+
+</TabItem>
+<TabItem label="Windows PowerShell">
+
+```powershell
+linde_compose up -d --build --wait admin-portal
+$port = if ($env:ADMIN_WEB_PORT) { $env:ADMIN_WEB_PORT } else { '5185' }
+curl.exe --fail "http://127.0.0.1:$port/health/live"
+```
+
+</TabItem>
+</Tabs>
+
+Abre [Admin local](http://127.0.0.1:5185/admin/). Si ya ejecutaste otro perfil en el mismo proyecto Compose,
+`up` conserva sus contenedores. Para detener un servicio concreto usa `linde_compose stop api` o
+`linde_compose stop admin admin-bff admin-portal`. Los volúmenes se conservan.
+
+## Stack de aplicación y panel
+
+<Tabs syncKey="devops-shell">
+<TabItem label="macOS / Linux">
+
+```sh
+linde_compose up -d --build --wait api admin-portal
+linde_compose ps
+curl --fail http://127.0.0.1:5084/health/ready
+curl --fail http://127.0.0.1:5185/health/live
+```
+
+</TabItem>
+<TabItem label="Windows PowerShell">
+
+```powershell
+linde_compose up -d --build --wait api admin-portal
+linde_compose ps
+curl.exe --fail http://127.0.0.1:5084/health/ready
+curl.exe --fail http://127.0.0.1:5185/health/live
+```
+
+</TabItem>
+</Tabs>
+
+Los puertos son los predeterminados del overlay. Usa los puertos que definiste en
+`infrastructure/docker/.env` si los cambiaste. Ambos hosts usan el bucket privado S3 configurado en
+[Preparar el entorno](/devops/preparacion/#configurar-el-almacenamiento-de-capturas).
+
+## Configurar el host en una red privada
+
+| Clave                                                                    | Valor que suministra DevOps                                                                                                                                                                                                                                                                            |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ASPNETCORE_ENVIRONMENT` y `Deployment__Environment`                     | Ambiente de ejecución y entorno de credenciales de la app. Para el ejemplo privado de abajo se usa `Production` en ambos.                                                                                                                                                                              |
+| `Api__Version`                                                           | Versión publicada, con `v1` como valor predeterminado. El BFF debe usar el mismo valor en `BFF_API_VERSION`.                                                                                                                                                                                           |
+| `ConnectionStrings__Identity`                                            | Cadena privada de PostgreSQL con el esquema aprobado ya aplicado.                                                                                                                                                                                                                                      |
+| `Captures__KafkaBootstrapServers`                                        | Lista de brokers privados. Aprovisiona los topics de esta versión antes del arranque. Verifica la compatibilidad de la configuración con tu broker si requiere SASL o TLS.                                                                                                                             |
+| `Gateway__Redis`                                                         | Cadena de conexión de Redis. Define credenciales, persistencia y conectividad según tu servicio.                                                                                                                                                                                                       |
+| `Captures__Container`, `Captures__S3__Region`, `Captures__LocalEmulator` | Bucket S3 privado, región y `false` para S3 real. Configura el puente privado de notificaciones del bucket.                                                                                                                                                                                            |
+| `Documents__AwsRegion`                                                   | Región de Textract. Usa las credenciales de ejecución autorizadas para esa dependencia.                                                                                                                                                                                                                |
+| `Scanner__AllowedOrigins__0`                                             | Origen público HTTPS exacto del Scanner Web. Añade por índice otros orígenes autorizados.                                                                                                                                                                                                              |
+| `Secrets__Directory`                                                     | Ruta interna del montaje de secretos. Incluye `Scanner__SigningKey`, `Captures__WebhookKey`, `Encryption__ActiveKeyId`, `Encryption__Keys__<id>` y `Encryption__LookupKey`. Para la primera instalación, incluye las claves `Admin__BootstrapUsername` y `Admin__BootstrapPassword` según corresponda. |
+| `Kestrel__Certificates__Default__Path`                                   | Ruta interna del certificado para HTTPS. Proporciona la contraseña PFX por el gestor de secretos con `Kestrel__Certificates__Default__Password` cuando aplique.                                                                                                                                        |
+
+Guarda las opciones propias de cada entorno en un archivo privado y monta los secretos por separado. El
+siguiente ejemplo ejecuta una imagen construida previamente en una red Docker existente. Inyecta también la
+identidad de ejecución que corresponda a tu entorno de almacenamiento y OCR.
+
+<Tabs syncKey="devops-shell">
+<TabItem label="macOS / Linux">
+
+```sh
+: "${LINDE_HOST_IMAGE:?Imagen API con etiqueta o digest}"
+: "${LINDE_RUNTIME_NETWORK:?Red privada Docker existente}"
+: "${LINDE_HOST_ENV_FILE:?Ruta al archivo de configuración del host}"
+: "${LINDE_HOST_SECRETS:?Ruta absoluta al directorio protegido de secretos}"
+: "${LINDE_TLS_DIRECTORY:?Ruta absoluta al directorio con host.pfx}"
+
+LINDE_HOST_NAME="${LINDE_HOST_NAME:-linde-api}"
+LINDE_PROCESSING_ROLE="${LINDE_PROCESSING_ROLE:-Integrated}"
+
+docker run -d --name "$LINDE_HOST_NAME" --network "$LINDE_RUNTIME_NETWORK" \
+  --env-file "$LINDE_HOST_ENV_FILE" \
+  -e ASPNETCORE_ENVIRONMENT=Production -e Deployment__Environment=Production \
+  -e ASPNETCORE_URLS=https://0.0.0.0:8080 \
+  -e Processing__Role="$LINDE_PROCESSING_ROLE" \
+  -e Secrets__Directory=/run/secrets \
+  -e Kestrel__Certificates__Default__Path=/run/linde/tls/host.pfx \
+  --mount "type=bind,src=$LINDE_HOST_SECRETS,dst=/run/secrets,readonly" \
+  --mount "type=bind,src=$LINDE_TLS_DIRECTORY,dst=/run/linde/tls,readonly" \
+  "$LINDE_HOST_IMAGE"
+```
+
+</TabItem>
+<TabItem label="Windows PowerShell">
+
+```powershell
+$name = if ($env:LINDE_HOST_NAME) { $env:LINDE_HOST_NAME } else { 'linde-api' }
+$role = if ($env:LINDE_PROCESSING_ROLE) { $env:LINDE_PROCESSING_ROLE } else { 'Integrated' }
+$dockerArgs = @(
+    'run', '-d', '--name', $name, '--network', $env:LINDE_RUNTIME_NETWORK,
+    '--env-file', $env:LINDE_HOST_ENV_FILE,
+    '-e', 'ASPNETCORE_ENVIRONMENT=Production', '-e', 'Deployment__Environment=Production',
+    '-e', 'ASPNETCORE_URLS=https://0.0.0.0:8080', '-e', "Processing__Role=$role",
+    '-e', 'Secrets__Directory=/run/secrets',
+    '-e', 'Kestrel__Certificates__Default__Path=/run/linde/tls/host.pfx',
+    '--mount', "type=bind,src=$env:LINDE_HOST_SECRETS,dst=/run/secrets,readonly",
+    '--mount', "type=bind,src=$env:LINDE_TLS_DIRECTORY,dst=/run/linde/tls,readonly",
+    $env:LINDE_HOST_IMAGE
+)
+docker @dockerArgs
+```
+
+</TabItem>
+</Tabs>
+
+Para una segunda instancia de Admin, usa `LINDE_HOST_NAME=linde-admin` y
+`LINDE_PROCESSING_ROLE=HttpOnly`, con su propia configuración de red. Mantén el TLS hasta el host ASP.NET
+Core fuera de Development. El portal se conecta al BFF mediante `BFF_UPSTREAM`. El BFF usa
+`BFF_API_ORIGIN` para la API privada, `BFF_PUBLIC_ORIGIN` para el origen HTTPS del panel y
+`BFF_API_VERSION` para la versión de rutas.
+
+Consulta la [referencia de configuración](/despliegue/configuracion/).

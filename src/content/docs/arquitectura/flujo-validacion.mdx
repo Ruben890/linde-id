@@ -1,0 +1,58 @@
+---
+title: Flujo de validación y workers
+description: Sigue una verificación desde la creación del intento hasta el resultado confirmado.
+sidebar:
+  order: 2
+---
+
+import VerificationSequence from '../../../components/VerificationSequence.astro';
+
+## Flujo completo de una verificación
+
+<VerificationSequence />
+
+| Etapa del alta         | Qué hace Linde ID                                                                                                                                                                                                                                  |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Iniciar                | La organización crea un intento vinculado al alta. El usuario recibe una credencial temporal para ese intento.                                                                                                                                     |
+| Capturar               | El Scanner guía la captura de cédula o pasaporte. Si la imagen exige una corrección, la app puede pedir otra foto.                                                                                                                                 |
+| Validar el documento   | El backend extrae texto con OCR, interpreta el MRZ cuando aplica y coteja las caras con el perfil correspondiente. Si la política exige confirmación externa, el conector consulta a la fuente autorizada de la organización.                      |
+| Verificar a la persona | Si la política exige prueba de vida, la integración configurada con **Amazon Rekognition Face Liveness** ejecuta el reto. El backend aplica el resultado autorizado y, cuando corresponde, comprueba la coincidencia con el retrato del documento. |
+| Resolver el intento    | La organización consulta el estado definitivo antes de continuar el alta. La recaptura, el rechazo y la indisponibilidad se representan como resultados distintos.                                                                                 |
+
+Un MRZ coherente acredita que sus datos leídos son consistentes. Si la política requiere una consulta a la fuente o una prueba facial, la sesión espera esos resultados.
+
+## Dónde interviene AWS y cómo se sustituiría por Azure
+
+**AWS participa en tres puntos del flujo.** S3 recibe las capturas privadas, Textract aporta texto y geometría al OCR, y Amazon Rekognition Face Liveness es el proveedor facial opcional disponible para la integración. La API y sus workers conservan las reglas de verificación y el control del estado del intento.
+
+La arquitectura permite **sustituir AWS por Azure mediante adaptadores**. La implementación actual usa S3 para capturas. Adoptar Azure requiere implementar, conectar y probar las integraciones correspondientes.
+
+| Capacidad                       | Integración actual                                                            | Alternativa en Azure y trabajo necesario                                                                                                                                                                                                                                                                                                                         |
+| ------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Captura y notificación de carga | S3 y un puente de eventos autenticado                                         | [Azure Blob Storage](https://learn.microsoft.com/en-us/azure/storage/blobs/storage-blobs-introduction) y [Event Grid](https://learn.microsoft.com/en-us/azure/event-grid/event-schema-blob-storage). Implementar el adaptador de `ICaptureObjectStorage`, permisos de carga y traducción de eventos. Verificar integridad, copia inmutable y retención.          |
+| OCR documental                  | AWS Textract                                                                  | [Azure AI Document Intelligence](https://learn.microsoft.com/en-us/azure/ai-services/document-intelligence/concept-read). Implementar `IOcrLayoutReader` y normalizar el texto y sus coordenadas. Verificar la geometría, los perfiles y las relecturas MRZ.                                                                                                     |
+| Prueba de vida y cotejo facial  | Amazon Rekognition Face Liveness y comparación facial, según la configuración | [Azure AI Face con liveness y verificación](https://learn.microsoft.com/en-us/azure/ai-services/face/tutorials/liveness). Integrar el reto Web y el adaptador de resultados autorizado. La verificación facial está sujeta a [acceso limitado de Microsoft](https://learn.microsoft.com/en-us/legal/cognitive-services/computer-vision/limited-access-identity). |
+
+PostgreSQL, Kafka, los perfiles documentales y los contratos de sesión permanecen como límites del flujo de negocio. Al cambiar de proveedor, vuelve a verificar las cargas, la entrega de resultados y los escenarios de recaptura, rechazo e indisponibilidad.
+
+## Qué hace cada worker
+
+| Worker                                          | Módulo y responsabilidad                                                                                                                                      |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `IngestionWorker`                               | **Verification.** Drena notificaciones, verifica la carga, prepara el snapshot y publica eventos de la outbox.                                                |
+| `CaptureQualityWorker`                          | **Verification.** Lee la imagen privada, obtiene medidas de calidad y publica el resultado para coordinar la captura.                                         |
+| `OrchestratorWorker`                            | **Verification.** Procesa eventos de carga y calidad, deduplica entregas y coordina el progreso y la recaptura.                                               |
+| `DocumentExtractionWorker`                      | **Documents.** Interpreta OCR/MRZ y delega las reglas nacionales a los perfiles. Coordina la observación transitoria si corresponde.                          |
+| `DocumentDispatchWorker`                        | **ConnectorGateway.** Consume la cola local acotada, comprueba que el trabajo sigue vigente y lo entrega al conector.                                         |
+| `DocumentValidationWorker`                      | **Documents.** Consume el resultado de extracción y guarda y publica la decisión documental.                                                                  |
+| `DocumentOutcomeWorker`                         | **Verification.** Consume la decisión documental y actualiza el intento y su progreso.                                                                        |
+| `DocumentCaptureCleanupWorker`                  | **Verification.** Retira capturas temporales que cumplen la política de limpieza.                                                                             |
+| `CaptureDiagnosticCleanupWorker`                | **Verification.** Caduca y elimina copias diagnósticas conforme a su retención.                                                                               |
+| `CatalogRefreshWorker`                          | **ConnectorGateway.** Refresca el catálogo ISO que usa el Gateway en Redis.                                                                                   |
+| `ConnectorWorker` y `DocumentObservationWorker` | **Backend de la organización.** El primero sostiene la conexión saliente. El segundo ejecuta los observers de documentos cuando la organización los habilita. |
+
+## Por qué usar workers
+
+La petición HTTP autoriza el intento o la carga y devuelve el control al navegador. Los workers hacen después el trabajo que exige leer imágenes, llamar a proveedores o esperar al conector. La outbox registra el evento junto con el cambio persistido. Kafka puede repetir entregas y los consumidores deduplican el trabajo usando inbox o claves operativas. Los eventos llevan identificadores opacos y resultados operativos. La imagen permanece en almacenamiento privado y la observación al emisor es transitoria.
+
+En el despliegue predeterminado, los workers de validación se ejecutan dentro del host API. Consulta [cómo se organiza el monolito modular](/arquitectura/monolito-modular/) para ver el límite de despliegue y qué requisitos tiene separar el procesamiento.

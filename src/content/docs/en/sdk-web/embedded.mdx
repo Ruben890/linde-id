@@ -1,0 +1,21 @@
+---
+title: Integrate Scanner Web in Embedded mode
+description: Mount the supplied Scanner screens as one step of an application-owned onboarding.
+---
+
+import SdkScreens from '../../../../components/SdkScreens.astro';
+
+Mount the supplied verification interface inside your application. Keep navigation to your other business
+steps in the application, pass the server-side session provider, and dispose the Scanner on exit.
+
+```html title="identidad.html"
+<section aria-label="Identidad">
+  <div id="identity-step"></div>
+</section>
+```
+
+## Preview the screens
+
+<SdkScreens mode="embedded" />
+
+Use [onboarding events](/en/sdk-web/onboarding/) to coordinate the rest of your application.

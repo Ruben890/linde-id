@@ -1,0 +1,33 @@
+---
+title: Flujo completo en React
+description: Recorre un ejemplo completo de verificación Headless en React con captura documental, estados y resultado.
+sidebar:
+  order: 12
+---
+
+import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
+import companyView from '../../../../examples/CompanyVerification.tsx?raw';
+import companyFlow from '../../../../examples/use-company-verification.ts?raw';
+
+Puedes consultar esta implementación después de recorrer los [ejemplos por pantalla](/sdk-web/headless/).
+
+## Conecta las pantallas
+
+`CompanyVerification.tsx` dibuja cada pantalla. `use-company-verification.ts` mantiene el video, la sesión y la suscripción a los cambios del scanner. Cédula pasa por frente, revisión y reverso. Pasaporte permite aportar una sola imagen de la página de datos. Al confirmar, la aplicación conserva la pantalla de espera hasta que cambia el estado del servidor.
+
+<Tabs>
+  <TabItem label="Pantallas">
+    <Code code={companyView} lang="tsx" title="CompanyVerification.tsx" />
+  </TabItem>
+  <TabItem label="Sesión, cámara y eventos">
+    <Code code={companyFlow} lang="ts" title="use-company-verification.ts" />
+  </TabItem>
+</Tabs>
+
+Monta `CompanyVerification` en la ruta de Identidad. Pasa `sessions` desde tu integración de servidor y `verifyFace` desde tu adaptador facial. Ese callback coordina el reto y comunica el resultado al servidor. Si tu proveedor muestra cámara dentro de la página, pasa también `faceCamera` para que `ScannerLivenessPanel` la presente durante el reto. Usa `ScannerPhotoPreview` para revisar la foto y `ScannerValidationStatus` para mostrar la espera documental. El botón para continuar aparece al recibir `onCompleted`. Si habilitas el paso desde escritorio, entrega `configurePairing` con tu proveedor de QR.
+
+## Recupera una sesión
+
+Implementa [la creación de sesiones en tu servidor](/inicio/integracion/#ejemplo-servidor-a-servidor). Si el usuario puede retomar el alta, conecta `sessions.resume` y llama a `sdk.resume` con la referencia que devuelve tu servidor. Si el intento caduca, usa `onSessionExpired` para ofrecer una nueva sesión.
+
+Las llamadas del SDK son las mismas en React, Angular y Vue. Cada framework administra el formulario, el video y el estado de sus pantallas. Consulta [cámara, pantallas y componentes](/sdk-web/interfaz/) para conectar las piezas visuales que decidas reutilizar.

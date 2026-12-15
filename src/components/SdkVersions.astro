@@ -1,0 +1,27 @@
+---
+import { sdkVersions } from '../sdk-distribution/sdk-versions';
+
+interface Props {
+  sdk?: 'web' | 'connector';
+}
+
+const { sdk }: Props = Astro.props;
+const english = Astro.locals.starlightRoute.lang === 'en';
+---
+
+{
+  sdk !== 'connector' && (
+    <p>
+      <strong>Scanner Web</strong> <code>{sdkVersions.web}</code> ·
+      <strong>{english ? 'Bundled WASM Core' : 'Core WASM incluido'}</strong> <code>{sdkVersions.core}</code>
+    </p>
+  )
+}
+{
+  sdk !== 'web' && (
+    <p>
+      <strong>{english ? '.NET Connector and NuGet contracts' : 'Conector .NET y contratos NuGet'}</strong>
+      {' '}<code>{sdkVersions.connector}</code>
+    </p>
+  )
+}

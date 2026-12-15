@@ -1,0 +1,27 @@
+---
+import { readdir } from 'node:fs/promises';
+import { resolve } from 'node:path';
+
+const directory = resolve('public/downloads');
+const english = Astro.locals.starlightRoute.lang === 'en';
+const files = await readdir(directory).catch((error: NodeJS.ErrnoException): string[] => {
+  if (error.code === 'ENOENT') return [];
+  throw error;
+});
+const packages = files.filter((file) => /^(?:linde-id-scanner-web-[\d.]+\.tgz|LindeId\.Connector(?:\.Contracts)?\.[\d.]+\.nupkg)$/.test(file)).sort();
+---
+
+{
+  packages.length > 0 ? (
+    <>
+      <ul>
+        {packages.map((file) => (
+          <li><a href={`/downloads/${file}`} download>{file}</a></li>
+        ))}
+      </ul>
+      {files.includes('SHA256SUMS') && <a href="/downloads/SHA256SUMS">{english ? 'Package SHA-256 checksums' : 'Sumas SHA-256 de los paquetes'}</a>}
+    </>
+  ) : (
+    <p>{english ? 'This edition does not have attached packages yet.' : 'La edición publicada todavía no incluye paquetes adjuntos.'}</p>
+  )
+}

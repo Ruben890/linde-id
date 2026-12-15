@@ -1,0 +1,38 @@
+---
+title: Construir un onboarding desde cero
+description: Construye un onboarding con Linde ID. Elige Standalone, Embedded o Headless y conecta la primera verificación.
+sidebar:
+  order: 3
+---
+
+import SdkVersions from '../../../components/SdkVersions.astro';
+
+<SdkVersions sdk="web" />
+
+El **onboarding** es el proceso de alta de tu cliente. La verificación de identidad es una etapa de ese recorrido. Puedes abrirla como página completa, integrarla en tu alta o diseñar todas sus pantallas.
+
+## Elige cómo integrar las pantallas
+
+| Modalidad                          | Quién dibuja las pantallas                                              | Quién controla la navegación                                                                            |
+| ---------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| [Standalone](/sdk-web/standalone/) | El SDK muestra la verificación completa.                                | El SDK controla el recorrido de verificación. Tu aplicación decide adónde va el cliente cuando termina. |
+| [Embedded](/sdk-web/embedded/)     | El SDK muestra la verificación dentro de una pantalla de tu aplicación. | Tu aplicación controla el alta y las rutas que rodean la verificación.                                  |
+| [Headless](/sdk-web/headless/)     | Tu aplicación diseña cada pantalla.                                     | Tu aplicación controla cada paso y conecta las funciones y eventos del SDK.                             |
+
+En Standalone y Embedded se configura una instancia por intento. Sus pantallas reciben la marca, el idioma y los eventos de la misma configuración. En Headless también se crea una instancia por intento, y tu equipo conecta el formulario, la cámara, el progreso y el resultado.
+
+## Qué ocurre en cada etapa
+
+1. **Selección del documento.** El cliente indica qué documento va a verificar. El servidor abre una sesión temporal para ese intento.
+2. **Captura.** La cédula requiere frente y reverso. El pasaporte requiere la página de datos, con las dos líneas de lectura mecánica visibles.
+3. **Validación documental.** El servidor lee y comprueba el documento. Puede solicitar repetir una foto si faltan datos o la imagen no se puede leer.
+4. **Comprobación facial.** Cuando está habilitada la prueba de vida, el usuario completa el reto y el servidor compara el rostro con el retrato del documento.
+5. **Resultado.** El servidor confirma el estado final y la aplicación decide cómo continúa el alta.
+
+## Términos de la integración
+
+- **SDK Web** es la biblioteca que conecta la interfaz con la cámara, la sesión de verificación y sus eventos.
+- **UI Kit** es el conjunto de pantallas y componentes visuales que ofrece el SDK.
+- **Sesión** es un intento temporal de verificación creado por el servidor.
+- **Evento** es un aviso a la aplicación cuando cambia el estado o termina la verificación.
+- **Adaptador** conecta el flujo con una implementación concreta, como un proveedor de prueba de vida.

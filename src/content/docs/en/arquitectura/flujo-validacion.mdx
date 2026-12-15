@@ -1,0 +1,23 @@
+---
+title: Validation flow and workers
+description: Follow a verification from session creation to its authoritative outcome.
+sidebar:
+  order: 2
+---
+
+An organization backend starts the verification. The Scanner obtains temporary authority to upload, and the API
+persists the authoritative attempt in PostgreSQL. Durable jobs continue after the browser request ends.
+
+| Step         | Component                       | Responsibility                                                                                                    |
+| ------------ | ------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Intake       | Ingestion worker                | Records the storage notification and processes the uploaded object.                                               |
+| Quality      | Quality worker                  | Assesses the submitted capture and reports technical quality.                                                     |
+| Coordination | Orchestrator                    | Advances document steps and applies the appropriate recovery path.                                                |
+| Reading      | Extraction worker               | Reads text and MRZ through document profiles and the OCR adapter.                                                 |
+| Validation   | Validation worker and Gateway   | Applies the document rules and asks the organization’s Connector for an authorized issuer result when configured. |
+| Outcome      | Outcome worker and Verification | Persists the result and sends the progress to Scanner Web.                                                        |
+
+S3 handles private images. AWS Textract is the OCR provider, and Amazon Rekognition Face Liveness can be
+configured for the optional facial step. Storage, OCR, and facial providers are infrastructure adapters
+behind application ports. An Azure deployment requires implementing and testing Azure adapters and their
+operational contracts. The [detailed sequence diagram](/arquitectura/flujo-validacion/) is available with Spanish labels.

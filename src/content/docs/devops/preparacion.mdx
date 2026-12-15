@@ -1,0 +1,205 @@
+---
+title: Preparar el entorno DevOps
+description: Clona Linde ID y prepara PostgreSQL, Kafka, Redis y el almacenamiento para ejecutar sus hosts.
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+## Clonar el repositorio
+
+Configura `LINDE_REPO_URL` en tu terminal o pipeline con la URL autorizada del repositorio. Usa `LINDE_GIT_REF`
+si necesitas seleccionar una etiqueta, rama remota o commit. Git autentica mediante SSH o un gestor de credenciales.
+
+<Tabs syncKey="devops-shell">
+<TabItem label="macOS / Linux">
+
+```sh
+: "${LINDE_REPO_URL:?Define LINDE_REPO_URL antes de clonar}"
+LINDE_CHECKOUT="${LINDE_CHECKOUT:-linde-id}"
+
+git clone -- "$LINDE_REPO_URL" "$LINDE_CHECKOUT"
+cd "$LINDE_CHECKOUT"
+if [ -n "${LINDE_GIT_REF:-}" ]; then
+  git switch --detach "$LINDE_GIT_REF"
+fi
+git rev-parse HEAD
+```
+
+</TabItem>
+<TabItem label="Windows PowerShell">
+
+```powershell
+if (-not $env:LINDE_REPO_URL) { throw 'Define LINDE_REPO_URL antes de clonar.' }
+$checkout = if ($env:LINDE_CHECKOUT) { $env:LINDE_CHECKOUT } else { 'linde-id' }
+git clone -- $env:LINDE_REPO_URL $checkout
+if ($LASTEXITCODE -ne 0) { throw 'No se pudo clonar el repositorio.' }
+Set-Location $checkout
+if ($env:LINDE_GIT_REF) { git switch --detach $env:LINDE_GIT_REF }
+git rev-parse HEAD
+```
+
+</TabItem>
+</Tabs>
+
+Usa Docker con Compose v2.
+
+## Preparar los valores y secretos locales
+
+Obtén el esquema SQL correspondiente a la revisión elegida. Para el Compose local, coloca los scripts aprobados
+en `scripts/sql/schema/` con sus nombres numerados. PostgreSQL los aplica al inicializar un volumen nuevo.
+Con una base existente, aplica el procedimiento de actualización aprobado para ese entorno.
+
+<Tabs syncKey="devops-shell">
+<TabItem label="macOS / Linux">
+
+```sh
+pnpm install --frozen-lockfile
+cp -n infrastructure/docker/.env.example infrastructure/docker/.env
+if [ ! -d infrastructure/docker/.secrets/admin ]; then
+  pnpm secrets:local --interactive
+fi
+```
+
+</TabItem>
+<TabItem label="Windows PowerShell">
+
+```powershell
+pnpm install --frozen-lockfile
+if (-not (Test-Path infrastructure/docker/.env)) {
+    Copy-Item infrastructure/docker/.env.example infrastructure/docker/.env
+}
+if (-not (Test-Path infrastructure/docker/.secrets/admin)) {
+    pnpm secrets:local --interactive
+}
+```
+
+</TabItem>
+</Tabs>
+
+El generador local crea los secretos de bootstrap, la firma del Scanner, la clave del webhook y las claves de
+cifrado. Si ya existe una instalación, reutiliza su material criptográfico. Comprueba que el directorio también tenga los archivos `Scanner__SigningKey` y `Captures__WebhookKey`. Si faltan en una instalación anterior, aprovisiónalos desde el gestor de secretos sin volver a ejecutar el generador sobre las claves existentes. Para otros entornos, aprovisiona
+los valores con tu gestor de secretos y móntalos como archivos de solo lectura. Cada nombre de archivo
+en `Secrets__Directory` representa una clave .NET, por ejemplo `Scanner__SigningKey`.
+
+## Configurar el almacenamiento de capturas
+
+**Recomendamos Amazon S3.** Usa un bucket privado en la región de tu entorno AWS. El overlay
+`compose.s3.yaml` configura ambos hosts para usar ese bucket. Declara estos valores en
+`infrastructure/docker/.env` o como variables de entorno. Para este recorrido, usa un bucket de pruebas.
+
+:::caution[Azure Blob Storage]
+Azure Blob Storage requiere implementar un adaptador de almacenamiento de capturas y un puente privado
+de eventos para Azure. La integración de capturas disponible en Linde ID es Amazon S3.
+:::
+
+| Variable               | Valor                                                                                                             |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `LINDE_S3_BUCKET`      | Nombre del bucket privado, sin `s3://`.                                                                           |
+| `LINDE_S3_REGION`      | Región AWS del bucket.                                                                                            |
+| `LINDE_SCANNER_ORIGIN` | Origen exacto del navegador para CORS en la API. El Compose de esta guía usa `http://127.0.0.1:4173` por defecto. |
+
+1. Asigna al host una identidad de ejecución de AWS autorizada. Para Compose en una estación de trabajo, carga las credenciales temporales de AWS en la sesión que ejecuta Docker mediante el inicio de sesión autorizado. Guarda las credenciales fuera del archivo `.env` del proyecto.
+2. Para la carga directa desde el navegador, permite `PUT` desde el origen exacto del Scanner en CORS de S3 y autoriza los encabezados de subida que envía el SDK. Conserva el bucket privado. [Configurar CORS en Amazon S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/enabling-cors-examples.html)
+3. Envía las notificaciones de creación de objetos mediante un puente privado al `POST /internal/storage/s3` de la API integrada. El puente envía `{ id, bucket, key }` con `X-Webhook-Key`. Reutiliza el identificador del evento al reintentar. [Notificaciones de eventos de Amazon S3](https://docs.aws.amazon.com/AmazonS3/latest/userguide/EventNotifications.html)
+
+## Levantar PostgreSQL, Kafka y Redis
+
+Define esta función desde la raíz del checkout y reutilízala en los comandos de hosts.
+El overlay Admin también incorpora la ruta de los scripts SQL y la configuración del host API. Compose valida el bucket y la región antes de iniciar los servicios seleccionados.
+
+<Tabs syncKey="devops-shell">
+<TabItem label="macOS / Linux">
+
+```sh
+linde_compose() {
+  set -- -f infrastructure/docker/compose.dev.yaml -f infrastructure/docker/compose.admin.yaml -f infrastructure/docker/compose.s3.yaml "$@"
+  if [ -f infrastructure/docker/.secrets/admin/installation.env ]; then
+    set -- --env-file infrastructure/docker/.secrets/admin/installation.env "$@"
+  fi
+  docker compose --env-file infrastructure/docker/.env "$@"
+}
+
+linde_compose config --quiet
+linde_compose up -d --wait postgres kafka redis
+linde_compose ps
+```
+
+</TabItem>
+<TabItem label="Windows PowerShell">
+
+```powershell
+function linde_compose {
+    $options = @('--env-file', 'infrastructure/docker/.env')
+    if (Test-Path infrastructure/docker/.secrets/admin/installation.env) {
+        $options += @('--env-file', 'infrastructure/docker/.secrets/admin/installation.env')
+    }
+    $options += @('-f', 'infrastructure/docker/compose.dev.yaml', '-f', 'infrastructure/docker/compose.admin.yaml', '-f', 'infrastructure/docker/compose.s3.yaml')
+    docker compose @options @args
+}
+
+linde_compose config --quiet
+linde_compose up -d --wait postgres kafka redis
+linde_compose ps
+```
+
+</TabItem>
+</Tabs>
+
+| Dependencia | Imagen del Compose local | Desde un contenedor del proyecto | Desde el host local |
+| ----------- | ------------------------ | -------------------------------- | ------------------- |
+| PostgreSQL  | `postgres:17.6-alpine`   | `postgres:5432`                  | `127.0.0.1:5432`    |
+| Kafka       | `apache/kafka:4.1.0`     | `kafka:19092`                    | `127.0.0.1:9092`    |
+| Redis       | `redis:8.2.1-alpine`     | `redis:6379`                     | `127.0.0.1:6379`    |
+
+PostgreSQL guarda las sesiones, los estados y la outbox. Kafka entrega el trabajo documental. Redis conserva
+el catálogo y coordina su actualización.
+
+## Aprovisionar los topics de Kafka
+
+Crea los topics antes de iniciar el host integrado. El ejemplo usa una partición y una réplica para un broker
+local. Conserva los topics de compatibilidad si hay consumidores o mensajes pendientes de versiones previas.
+
+<Tabs syncKey="devops-shell">
+<TabItem label="macOS / Linux">
+
+```sh
+for topic in \
+  document.uploaded.v2 document.quality.v2 document.extraction.v3 document.validation.v3 \
+  document.uploaded.v1 document.quality.v1 document.extraction.v1 \
+  document.extraction.v2 document.validation.v2
+do
+  linde_compose exec -T kafka /opt/kafka/bin/kafka-topics.sh \
+    --bootstrap-server kafka:19092 --create --if-not-exists \
+    --partitions 1 --replication-factor 1 --topic "$topic" || break
+done
+
+linde_compose exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 --list
+linde_compose exec -T redis redis-cli ping
+linde_compose exec -T postgres pg_isready -U identity_dev -d identity_dev
+```
+
+</TabItem>
+<TabItem label="Windows PowerShell">
+
+```powershell
+$topics = @(
+    'document.uploaded.v2', 'document.quality.v2', 'document.extraction.v3', 'document.validation.v3',
+    'document.uploaded.v1', 'document.quality.v1', 'document.extraction.v1',
+    'document.extraction.v2', 'document.validation.v2'
+)
+foreach ($topic in $topics) {
+    linde_compose exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 --create --if-not-exists --partitions 1 --replication-factor 1 --topic $topic
+    if ($LASTEXITCODE -ne 0) { throw "No se pudo preparar $topic." }
+}
+
+linde_compose exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 --list
+linde_compose exec -T redis redis-cli ping
+linde_compose exec -T postgres pg_isready -U identity_dev -d identity_dev
+```
+
+</TabItem>
+</Tabs>
+
+Para ejecutar el flujo OCR completo, configura la región de Textract y su identidad autorizada.
+
+Continúa con [Ejecutar API y Admin](/devops/hosts/) para elegir qué contenedores iniciar.

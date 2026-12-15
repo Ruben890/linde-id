@@ -1,0 +1,142 @@
+---
+title: SDK de backend para el Scanner
+description: Instala y configura el módulo Scanner HTTP en tu API ASP.NET Core.
+sidebar:
+  order: 1
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { sdkVersions } from '../../../sdk-distribution/sdk-versions';
+
+Usa el módulo **Scanner HTTP** del paquete `LindeId.Connector` si tu aplicación tiene una API ASP.NET Core y quieres usar las rutas del SDK para crear una sesión y emitir su credencial de captura. El SDK Web usa esa credencial para acceder a la verificación. Este módulo funciona por separado del [conector que consulta al emisor](/conector/ejemplo/).
+
+Puedes probar el módulo en el [ejemplo ejecutable Standalone con .NET](/sdk-web/standalone/#levanta-el-ejemplo-con-net).
+
+Genera la clave desde **Admin → Apps → Ver detalle → API keys**. La [guía con capturas](/conector/credenciales-admin/#generar-la-api-key-del-scanner) muestra qué copiar y dónde configurar cada valor.
+
+## 1. Instala el paquete
+
+Necesitas una API .NET 10 con autenticación, un almacén para vincular verificaciones al alta del usuario y acceso a un entorno Linde ID de prueba. Pide a su operador el origen HTTPS, la versión HTTP y una API key con los scopes de verificación necesarios para emitir credenciales de captura.
+
+Descarga los paquetes NuGet `LindeId.Connector` y `LindeId.Connector.Contracts` de la misma versión de [Paquetes e imágenes](/inicio/descargas/). Guárdalos juntos y ejecuta desde la carpeta de tu proyecto:
+
+<Code
+  lang="sh"
+  code={'dotnet add package LindeId.Connector --version 2.0.0 --no-restore\ndotnet restore --source /ruta/absoluta/a/los/paquetes --source https://api.nuget.org/v3/index.json'.replace(
+    '--version 2.0.0',
+    `--version ${sdkVersions.connector}`,
+  )}
+/>
+
+## 2. Configura y registra las rutas
+
+Añade esta sección a la configuración de tu API. Sustituye el origen de ejemplo por el de tu instalación.
+
+```json
+{
+  "ScannerHttp": {
+    "Gateway": "https://identity.example.com",
+    "ApiVersion": "v1",
+    "RoutePrefix": "/v1",
+    "AuthorizationPolicy": "CompanyUser"
+  }
+}
+```
+
+- `Gateway` es el origen de Linde ID. Configura el prefijo de ese servidor en `ApiVersion`.
+- `RoutePrefix` es el prefijo que publica **tu API**. En este ejemplo el navegador llama a las rutas de tu aplicación bajo `/v1`.
+- `AuthorizationPolicy` debe coincidir con una política de tu API. Registra `CompanyUser` mediante `AddAuthorization` si todavía no la tienes.
+- Carga `ScannerHttp__ApiKey` desde los secretos del servidor. La API key permanece en tu backend.
+
+Agrega el registro y el mapeo en `Program.cs`. Usa la autenticación que ya tiene tu aplicación.
+
+```csharp
+using LindeId.Connector.Scanner.Composition;
+using LindeId.Connector.Scanner.Endpoints;
+
+builder.Services.AddLindeIdScannerHttp<CompanyScannerHooks>(builder.Configuration);
+
+var app = builder.Build();
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapLindeIdScanner();
+app.Run();
+```
+
+## 3. Vincula cada verificación con el alta
+
+En este ejemplo, `ICompanyOnboarding` representa el servicio de altas de tu aplicación. Registra su implementación en DI. Al crear una sesión, comprueba que el usuario tiene un alta activa habilitada para verificar su identidad. Al emitir una credencial o un QR, comprueba que la sesión pertenece a su alta. Guarda la asociación en `AfterAsync` de forma idempotente.
+
+```csharp
+using System.Security.Claims;
+using LindeId.Connector.Scanner.DTOs;
+using LindeId.Connector.Scanner.Enums;
+using LindeId.Connector.Scanner.Interfaces;
+
+public interface ICompanyOnboarding
+{
+    ValueTask<bool> MayStartAsync(string userId, CancellationToken cancellationToken);
+
+    ValueTask<bool> OwnsAsync(string userId, Guid verificationId, CancellationToken cancellationToken);
+
+    ValueTask LinkAsync(string userId, Guid verificationId, CancellationToken cancellationToken);
+}
+
+public sealed class CompanyScannerHooks(ICompanyOnboarding onboarding) : LindeIdScannerHooks
+{
+    public override ValueTask<bool> AuthorizeAsync(
+        ScannerHookContext context,
+        CancellationToken cancellationToken)
+    {
+        var userId = context.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            return ValueTask.FromResult(false);
+        }
+
+        if (context.Operation == ScannerOperation.CreateSession)
+        {
+            return onboarding.MayStartAsync(userId, cancellationToken);
+        }
+
+        return context.VerificationId is Guid verificationId
+            ? onboarding.OwnsAsync(userId, verificationId, cancellationToken)
+            : ValueTask.FromResult(false);
+    }
+
+    public override ValueTask AfterAsync(ScannerHookContext context, CancellationToken cancellationToken)
+    {
+        var userId = context.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (context.Operation == ScannerOperation.CreateSession &&
+            context.VerificationId is Guid verificationId &&
+            !string.IsNullOrWhiteSpace(userId))
+        {
+            return onboarding.LinkAsync(userId, verificationId, cancellationToken);
+        }
+
+        return ValueTask.CompletedTask;
+    }
+}
+```
+
+Usa el identificador estable de tu autenticación si tu aplicación emplea un claim diferente. En `LinkAsync`, conserva la asociación cuando se repita la misma operación y rechaza vincular una verificación que ya pertenece a otra alta.
+
+## 4. Conecta el SDK Web
+
+Usa las rutas de tu backend desde el proveedor `sessions.create` del SDK. Mantén la cookie de la aplicación cuando llames desde el mismo origen.
+
+| Orden | Petición a tu API                                   | Qué debes usar                                                                                                                                        |
+| ----- | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | `GET /v1/company/scanner-csrf`                      | Guarda `token` en memoria y conserva la cookie antifalsificación.                                                                                     |
+| 2     | `POST /v1/company/verifications`                    | Envía `{ "externalReference": "referencia-opaca-del-alta" }`. Lee `value.verificationId` de la respuesta.                                             |
+| 3     | `POST /v1/company/verifications/{id}/scanner-token` | Envía `{ "documentProfile": "NATIONAL_ID" }` o `PASSPORT`, según el perfil que solicita el SDK. Devuelve `value` al SDK Web como credencial temporal. |
+
+En ambos POST envía `X-CSRF-TOKEN` y una `Idempotency-Key` diferente por operación. Reutiliza las claves y sus cuerpos al reintentar la misma creación o emisión. Guarda las claves por intento en tu aplicación. La clave de la API nunca viaja al navegador.
+
+Para usar todas las operaciones del flujo Headless, configura `builder.apiBaseUrl` con la URL pública de **Linde ID**, incluida la versión, y configura sus orígenes de captura. Si usas la URL de **tu API** como base del Scanner, el módulo HTTP sirve las rutas de captura que registra, pero no incluye la recaptura documental `retry-document`. La guía [Headless por pantalla](/sdk-web/headless/) usa esa operación cuando el servidor solicita repetir el documento.
+
+## 5. Verifica la primera integración
+
+Abre tu alta con un usuario de prueba. La creación debe devolver un identificador y la emisión debe devolver una credencial temporal para el mismo intento. Desde el usuario de prueba, confirma que la API de tu organización devuelve `403` al intentar emitir una credencial para un alta ajena. Si falta el token CSRF, espera `400`. Consulta el estado definitivo desde el backend antes de completar el alta.
+
+Sigue con [Configurar Headless](/sdk-web/headless/configuracion/) para montar la primera pantalla.

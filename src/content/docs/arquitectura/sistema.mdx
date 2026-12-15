@@ -1,0 +1,34 @@
+---
+title: Arquitectura de la plataforma
+description: Diagramas C4 de contexto, contenedores y componentes de Linde ID.
+sidebar:
+  order: 1
+---
+
+import C4Diagram from '../../../components/C4Diagram.astro';
+import { contextDiagram, containerDiagram, componentDiagram } from '../../../architecture/c4-diagrams';
+
+Linde ID usa un **monolito modular .NET**. La API, los módulos de negocio y los workers integrados comparten un host desplegable. El Scanner Web y el Connector SDK se ejecutan en sistemas distintos y se comunican mediante contratos publicados.
+
+## C4 · Contexto
+
+<C4Diagram diagram={contextDiagram} />
+
+El conector se ejecuta en la infraestructura de la organización e inicia una conexión saliente gRPC o REST. La organización conserva las credenciales de su fuente. Linde ID recibe una atestación normalizada y compara los campos autorizados.
+
+## C4 · Contenedores
+
+<C4Diagram diagram={containerDiagram} />
+
+El navegador transmite la imagen directamente a S3 con un permiso temporal emitido por la API. PostgreSQL mantiene el estado de la verificación y el navegador lo sigue por SSE.
+
+## C4 · Componentes del host API
+
+<C4Diagram diagram={componentDiagram} />
+
+Documents entrega observaciones a ConnectorGateway mediante un puerto local en el host integrado. El Gateway las despacha al conector de la organización. Kafka transmite el resultado operativo a Verification para actualizar la sesión.
+
+- [Secuencia de validación, proveedores y workers](/arquitectura/flujo-validacion/)
+- [Monolito modular y organización de archivos](/arquitectura/monolito-modular/)
+
+Iconos de tecnología de [Devicon v2.17.0](https://github.com/devicons/devicon/tree/v2.17.0/icons). [Licencia MIT](/architecture-icons/LICENSE.txt).

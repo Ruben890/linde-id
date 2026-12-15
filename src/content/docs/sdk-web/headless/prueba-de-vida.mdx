@@ -1,0 +1,79 @@
+---
+title: Prueba de vida personalizada
+description: Integra tu proveedor facial y personaliza la cámara, los textos y el progreso en Headless.
+sidebar:
+  order: 10
+---
+
+import companyFaceScreen from '../../../../examples/CompanyFaceScreen.tsx?raw';
+import { Code, Tabs, TabItem } from '@astrojs/starlight/components';
+import LivenessExample from '../../../../components/LivenessExample.astro';
+
+## Con una interfaz 100 % propia
+
+Dibuja tus botones, indicaciones, estado de espera y el contenedor donde tu proveedor presenta la cámara. Tu aplicación inicia y cancela el reto. Conserva el mismo intento mientras el servidor devuelve el resultado.
+
+```html
+<section aria-labelledby="face-title">
+  <h2 id="face-title">Prueba de vida</h2>
+  <div id="provider-camera"></div>
+  <p id="face-status" role="status">Colócate en un lugar bien iluminado.</p>
+  <button type="button" id="start-face">Iniciar prueba de vida</button>
+  <button type="button" id="cancel-face" hidden>Cancelar prueba</button>
+</section>
+```
+
+Monta el vídeo del proveedor dentro de `provider-camera`. Muestra **Cancelar prueba** mientras el reto esté abierto y conecta la acción al `abort()` del controlador de ese reto.
+
+### Iniciar el reto facial
+
+Muestra el botón **Iniciar prueba de vida** cuando la sesión llegue a `SessionStatus.FacePending`. Tu integración facial administra el reto y conecta el resultado con el servidor. Conserva la verificación de documento mientras esperas.
+
+```ts
+import type { SessionResult } from '@linde-id/scanner-web';
+
+export async function runFaceChallenge(
+  session: SessionResult,
+  provider: (session: SessionResult, signal: AbortSignal) => Promise<void>,
+  signal: AbortSignal,
+  status: HTMLElement,
+) {
+  await provider(session, signal);
+  signal.throwIfAborted();
+  status.textContent = 'Esperando la confirmación del servidor…';
+}
+```
+
+Obtén `session` de `onSessionCreated` o `onSessionResumed`. Usa un `AbortController` para cancelar el reto al salir. Muestra la espera tras el retorno del proveedor y presenta la decisión al recibir el evento del SDK.
+
+## Personaliza cada pantalla
+
+| Pantalla     | Qué puedes personalizar                                  | Qué conecta tu aplicación                                                    |
+| ------------ | -------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Preparación  | Título, instrucciones, idioma y botón de inicio.         | Abre el reto de tu proveedor desde la acción del usuario.                    |
+| Cámara       | Componente de vídeo, texto de ayuda y botón para cerrar. | Pasa el componente del proveedor en `camera` y cancela el reto al salir.     |
+| Comprobación | Mensaje de espera y componente de progreso.              | Retira la cámara cuando el proveedor termine y conserva el estado de espera. |
+| Resultado    | Mensaje y botón para continuar o reintentar.             | Espera el estado del servidor para habilitar la acción correspondiente.      |
+
+<Tabs>
+  <TabItem label="Preparación">
+    <LivenessExample stage="prepare" />
+  </TabItem>
+  <TabItem label="Cámara">
+    <LivenessExample stage="camera" />
+  </TabItem>
+  <TabItem label="Comprobación">
+    <LivenessExample stage="checking" />
+  </TabItem>
+  <TabItem label="Resultado">
+    <LivenessExample stage="passed" />
+  </TabItem>
+</Tabs>
+
+## Con el panel del SDK en React
+
+`CompanyFaceScreen` recibe el contenido de cámara del proveedor y las acciones de la aplicación. Usa `cameraHelp` para las instrucciones, `action` y `cancel` para los botones, y `Progress` para usar tu indicador. Si omites `Progress`, el panel usa el indicador incluido. El proveedor entrega el contenido de cámara y ejecuta el reto. El panel presenta ese contenido y los estados de tu aplicación.
+
+<Code code={companyFaceScreen} lang="tsx" title="CompanyFaceScreen.tsx" />
+
+Continúa con [resultado y recuperación](../resultado/) para conectar la decisión final con el alta.

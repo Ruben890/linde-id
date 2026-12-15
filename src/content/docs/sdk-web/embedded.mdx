@@ -1,0 +1,49 @@
+---
+title: Integrar el Scanner Web en modo Embedded
+description: Integra las pantallas del SDK como un paso de un alta existente.
+sidebar:
+  label: Embedded
+  order: 3.2
+---
+
+import { Code } from '@astrojs/starlight/components';
+import identityStep from '../../../examples/embedded-identity-step.ts?raw';
+import SdkScreens from '../../../components/SdkScreens.astro';
+
+Usa **Embedded** cuando el cliente ya está dentro de tu aplicación. El SDK muestra sus pantallas dentro del paso de identidad de tu alta.
+
+## 1. Define los pasos del alta
+
+- **Perfil** en `/alta/perfil` recoge los datos que necesita tu aplicación.
+- **Identidad** en `/alta/identidad` contiene las pantallas del SDK.
+- **Confirmación** en `/alta/confirmacion` muestra el siguiente paso después de una verificación completada.
+
+## 2. Monta el SDK en Identidad
+
+La aplicación conserva su router. El SDK controla sus pantallas dentro del contenedor. Pasa tu [proveedor de sesiones](/inicio/integracion/#ejemplo-servidor-a-servidor) y conecta los eventos para volver a Perfil o seguir a Confirmación.
+
+En el componente de **Identidad**, reserva el espacio que ocupará el SDK.
+
+```html title="identidad.html"
+<section aria-label="Identidad">
+  <div id="identity-step"></div>
+</section>
+```
+
+Llama a `mountIdentityStep` cuando ese contenedor esté disponible y ejecuta la función que devuelve al salir de la ruta. Los componentes de Perfil y Confirmación siguen usando el router de tu aplicación.
+
+### Personaliza las pantallas del SDK
+
+`appearance.theme` aplica la paleta azul grisácea basada en `#8FA2B8`. `appearance.texts` cambia los títulos, las instrucciones y las acciones de las pantallas incluidas. `appearance.components.progress` recibe la etapa actual del SDK y muestra su nombre y posición. `appearance.components.button` personaliza el botón y conserva las propiedades que le entrega el SDK, incluida su acción y su estado deshabilitado.
+
+<Code code={identityStep} lang="ts" title="embedded-identity-step.ts" />
+
+## 3. Reutiliza el documento si ya lo pediste
+
+El ejemplo deja al SDK pedir el número. Si Perfil ya lo recogió, desactiva la pantalla de número con `features.documentNumberScreen.enabled` y llama a `receiveDni` o a `receivePassport` después de montar el SDK. Las pantallas de captura y progreso siguen a cargo del SDK.
+
+## Pantallas del SDK dentro del alta
+
+Selecciona cada pantalla para ver cómo cambian los textos y el indicador de paso dentro de **Identidad**. La vista usa la configuración del ejemplo, con una sesión ficticia y la cámara apagada.
+
+<SdkScreens mode="embedded" />

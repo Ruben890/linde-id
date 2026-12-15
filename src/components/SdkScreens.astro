@@ -1,0 +1,106 @@
+---
+import { randomUUID } from 'node:crypto';
+
+const { mode } = Astro.props as { mode: 'standalone' | 'embedded' };
+const stageId = `stage-${randomUUID()}`;
+const language = Astro.locals.starlightRoute.lang === 'en' ? 'en' : 'es';
+const labels = {
+  es: {
+    title: 'Pantallas del SDK en modo',
+    open: 'Explorar las pantallas del SDK',
+    screen: 'Pantalla',
+    fallback: 'Abrir la vista previa del SDK',
+  },
+  en: {
+    title: 'SDK screens in',
+    open: 'Explore the SDK screens',
+    screen: 'Screen',
+    fallback: 'Open the SDK preview',
+  },
+};
+const copy = labels[language];
+const stages = [
+  { value: 0, label: { es: 'Inicio', en: 'Start' } },
+  { value: 1, label: { es: 'Documento', en: 'Document' } },
+  { value: 2, label: { es: 'Frente de cédula', en: 'Front of national ID' } },
+  { value: 3, label: { es: 'Reverso de cédula', en: 'Back of national ID' } },
+  { value: 7, label: { es: 'Página de datos del pasaporte', en: 'Passport data page' } },
+  { value: 4, label: { es: 'Validación', en: 'Validation' } },
+  { value: 5, label: { es: 'Paso facial', en: 'Face verification' } },
+  { value: 6, label: { es: 'Resultado', en: 'Result' } },
+];
+---
+
+<details class="sdk-screens" data-sdk-screens>
+  <summary>{copy.open}</summary>
+  <div class="screen-controls">
+    <label for={stageId}>{copy.screen}</label>
+    <select id={stageId}>
+      {stages.map(({ value, label }) => <option value={value}>{label[language]}</option>)}
+    </select>
+  </div>
+  <iframe
+    title={`${copy.title} ${mode}`}
+    data-src={`/sdk-ui-preview/?mode=${mode}&stage=0&language=${language}`}
+    loading="lazy"
+    allow="camera 'none'; microphone 'none'"
+  ></iframe>
+  <noscript><a href={`/sdk-ui-preview/?mode=${mode}&stage=0&language=${language}`}>{copy.fallback}</a></noscript>
+</details>
+
+<script>
+  for (const region of document.querySelectorAll<HTMLDetailsElement>('details[data-sdk-screens]')) {
+    const selector = region.querySelector('select');
+    const preview = region.querySelector('iframe');
+    const source = preview?.dataset.src;
+    if (!selector || !preview || !source) continue;
+
+    const renderStage = () => {
+      const url = new URL(source, window.location.href);
+      url.searchParams.set('stage', selector.value);
+      if (preview.src !== url.href) preview.src = url.href;
+    };
+
+    region.addEventListener('toggle', () => {
+      if (region.open) renderStage();
+    });
+    selector.addEventListener('change', renderStage);
+    if (region.open) renderStage();
+  }
+</script>
+
+<style>
+  .sdk-screens {
+    overflow: hidden;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.75rem;
+  }
+  summary {
+    padding: 0.75rem 1rem;
+    cursor: pointer;
+  }
+  .screen-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    background: var(--sl-color-gray-6);
+  }
+  .screen-controls select {
+    margin: 0;
+    padding: 0.4rem;
+    color: var(--sl-color-white);
+    background: var(--sl-color-black);
+    border-radius: 0.35rem;
+    font: inherit;
+  }
+  iframe {
+    display: block;
+    width: 100%;
+    height: 48rem;
+    margin: 0;
+    border: 0;
+    background: #edf5f1;
+  }
+</style>

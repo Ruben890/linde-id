@@ -1,0 +1,184 @@
+---
+title: Run API and Admin separately
+description: Start the integrated API, the Admin HTTP host, or its portal and BFF.
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+Both `api` and `admin` use the `LindeId.Api.dll` image. The processing role controls which background
+workers run. Network ingress controls which routes are reachable.
+
+| Service        | Role         | Use                                                                    |
+| -------------- | ------------ | ---------------------------------------------------------------------- |
+| `api`          | `Integrated` | HTTP API, ingestion, outbox, OCR/MRZ, validation, and cleanup.         |
+| `admin`        | `HttpOnly`   | Private HTTP instance for Admin. The integrated API finishes captures. |
+| `admin-portal` | Nginx        | Serves the UI under `/admin/` and proxies requests to the BFF.         |
+| `admin-bff`    | Express      | Connects the Admin portal to the private API.                          |
+
+`HttpOnly` still maps HTTP routes and validates backend dependencies. Restrict Admin and recovery routes at
+private ingress, even when deploying a single instance.
+
+## API host only
+
+Run this from the root after [preparing the dependencies](/en/devops/preparacion/).
+
+<Tabs syncKey="devops-shell">
+<TabItem label="macOS / Linux">
+
+```sh
+linde_compose up -d --build --wait api
+curl --fail "http://127.0.0.1:${PUBLIC_API_PORT:-5084}/health/ready"
+linde_compose logs --tail 100 api
+```
+
+</TabItem>
+<TabItem label="Windows PowerShell">
+
+```powershell
+linde_compose up -d --build --wait api
+$port = if ($env:PUBLIC_API_PORT) { $env:PUBLIC_API_PORT } else { '5084' }
+curl.exe --fail "http://127.0.0.1:$port/health/ready"
+linde_compose logs --tail 100 api
+```
+
+</TabItem>
+</Tabs>
+
+## Admin backend only
+
+<Tabs syncKey="devops-shell">
+<TabItem label="macOS / Linux">
+
+```sh
+linde_compose up -d --build --wait admin
+curl --fail "http://127.0.0.1:${ADMIN_API_PORT:-5085}/health/ready"
+```
+
+</TabItem>
+<TabItem label="Windows PowerShell">
+
+```powershell
+linde_compose up -d --build --wait admin
+$port = if ($env:ADMIN_API_PORT) { $env:ADMIN_API_PORT } else { '5085' }
+curl.exe --fail "http://127.0.0.1:$port/health/ready"
+```
+
+</TabItem>
+</Tabs>
+
+## Admin with its portal and BFF
+
+<Tabs syncKey="devops-shell">
+<TabItem label="macOS / Linux">
+
+```sh
+linde_compose up -d --build --wait admin-portal
+curl --fail "http://127.0.0.1:${ADMIN_WEB_PORT:-5185}/health/live"
+```
+
+</TabItem>
+<TabItem label="Windows PowerShell">
+
+```powershell
+linde_compose up -d --build --wait admin-portal
+$port = if ($env:ADMIN_WEB_PORT) { $env:ADMIN_WEB_PORT } else { '5185' }
+curl.exe --fail "http://127.0.0.1:$port/health/live"
+```
+
+</TabItem>
+</Tabs>
+
+Open [local Admin](http://127.0.0.1:5185/admin/). Compose keeps the containers that were already running.
+Stop selected services with `linde_compose stop api` or `linde_compose stop admin admin-bff admin-portal`.
+
+## Complete application stack
+
+<Tabs syncKey="devops-shell">
+<TabItem label="macOS / Linux">
+
+```sh
+linde_compose up -d --build --wait api admin-portal
+linde_compose ps
+curl --fail http://127.0.0.1:5084/health/ready
+curl --fail http://127.0.0.1:5185/health/live
+```
+
+</TabItem>
+<TabItem label="Windows PowerShell">
+
+```powershell
+linde_compose up -d --build --wait api admin-portal
+linde_compose ps
+curl.exe --fail http://127.0.0.1:5084/health/ready
+curl.exe --fail http://127.0.0.1:5185/health/live
+```
+
+</TabItem>
+</Tabs>
+
+Use the ports in your local environment file if you override the defaults. Both hosts use the private S3 bucket
+configured in [environment preparation](/en/devops/preparacion/#configure-capture-storage).
+
+## Run a host in a private network
+
+Populate the environment file with the PostgreSQL connection, Kafka brokers, Redis endpoint, private S3
+bucket and region, Textract region, API version, and exact Scanner origins. Use the approved workload
+identity for AWS. Mount Scanner signing, webhook, encryption, and bootstrap values from your vault. Mount
+the host certificate separately as `host.pfx` and supply the PFX password through secret files if required.
+
+Set `LINDE_HOST_IMAGE`, `LINDE_RUNTIME_NETWORK`, `LINDE_HOST_ENV_FILE`, `LINDE_HOST_SECRETS`, and
+`LINDE_TLS_DIRECTORY` before running the command.
+
+<Tabs syncKey="devops-shell">
+<TabItem label="macOS / Linux">
+
+```sh
+: "${LINDE_HOST_IMAGE:?Imagen API con etiqueta o digest}"
+: "${LINDE_RUNTIME_NETWORK:?Red privada Docker existente}"
+: "${LINDE_HOST_ENV_FILE:?Ruta al archivo de configuración del host}"
+: "${LINDE_HOST_SECRETS:?Ruta absoluta al directorio protegido de secretos}"
+: "${LINDE_TLS_DIRECTORY:?Ruta absoluta al directorio con host.pfx}"
+
+LINDE_HOST_NAME="${LINDE_HOST_NAME:-linde-api}"
+LINDE_PROCESSING_ROLE="${LINDE_PROCESSING_ROLE:-Integrated}"
+
+docker run -d --name "$LINDE_HOST_NAME" --network "$LINDE_RUNTIME_NETWORK" \
+  --env-file "$LINDE_HOST_ENV_FILE" \
+  -e ASPNETCORE_ENVIRONMENT=Production -e Deployment__Environment=Production \
+  -e ASPNETCORE_URLS=https://0.0.0.0:8080 \
+  -e Processing__Role="$LINDE_PROCESSING_ROLE" \
+  -e Secrets__Directory=/run/secrets \
+  -e Kestrel__Certificates__Default__Path=/run/linde/tls/host.pfx \
+  --mount "type=bind,src=$LINDE_HOST_SECRETS,dst=/run/secrets,readonly" \
+  --mount "type=bind,src=$LINDE_TLS_DIRECTORY,dst=/run/linde/tls,readonly" \
+  "$LINDE_HOST_IMAGE"
+```
+
+</TabItem>
+<TabItem label="Windows PowerShell">
+
+```powershell
+$name = if ($env:LINDE_HOST_NAME) { $env:LINDE_HOST_NAME } else { 'linde-api' }
+$role = if ($env:LINDE_PROCESSING_ROLE) { $env:LINDE_PROCESSING_ROLE } else { 'Integrated' }
+$dockerArgs = @(
+    'run', '-d', '--name', $name, '--network', $env:LINDE_RUNTIME_NETWORK,
+    '--env-file', $env:LINDE_HOST_ENV_FILE,
+    '-e', 'ASPNETCORE_ENVIRONMENT=Production', '-e', 'Deployment__Environment=Production',
+    '-e', 'ASPNETCORE_URLS=https://0.0.0.0:8080', '-e', "Processing__Role=$role",
+    '-e', 'Secrets__Directory=/run/secrets',
+    '-e', 'Kestrel__Certificates__Default__Path=/run/linde/tls/host.pfx',
+    '--mount', "type=bind,src=$env:LINDE_HOST_SECRETS,dst=/run/secrets,readonly",
+    '--mount', "type=bind,src=$env:LINDE_TLS_DIRECTORY,dst=/run/linde/tls,readonly",
+    $env:LINDE_HOST_IMAGE
+)
+docker @dockerArgs
+```
+
+</TabItem>
+</Tabs>
+
+For a separate Admin instance, set `LINDE_HOST_NAME=linde-admin` and
+`LINDE_PROCESSING_ROLE=HttpOnly`. Keep TLS on the API hop outside Development. Set `BFF_UPSTREAM` on
+the portal; configure `BFF_API_ORIGIN`, `BFF_PUBLIC_ORIGIN`, and `BFF_API_VERSION` on the BFF.
+
+See the [configuration reference](/en/despliegue/configuracion/).

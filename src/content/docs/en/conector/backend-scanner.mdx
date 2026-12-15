@@ -1,0 +1,119 @@
+---
+title: Scanner backend SDK
+description: Register Scanner HTTP endpoints in ASP.NET Core and issue temporary browser credentials.
+sidebar:
+  order: 1
+---
+
+import { Code } from '@astrojs/starlight/components';
+import { sdkVersions } from '../../../../sdk-distribution/sdk-versions';
+
+Scanner HTTP is the server-side part of the `LindeId.Connector` package. It authenticates application users,
+creates sessions and issues short-lived browser credentials. Use the outgoing Connector separately when you
+also need authorized issuer lookup.
+
+## Install and configure
+
+<Code
+  lang="sh"
+  code={'dotnet add package LindeId.Connector --version 2.0.0 --no-restore\ndotnet restore --source /ruta/absoluta/a/los/paquetes --source https://api.nuget.org/v3/index.json'.replace(
+    '--version 2.0.0',
+    `--version ${sdkVersions.connector}`,
+  )}
+/>
+
+```json
+{
+  "ScannerHttp": {
+    "Gateway": "https://identity.example.com",
+    "ApiVersion": "v1",
+    "RoutePrefix": "/v1",
+    "AuthorizationPolicy": "CompanyUser"
+  }
+}
+```
+
+Store `ScannerHttp__ApiKey` in the backend secret store. The Gateway origin and API version select the Linde ID
+deployment. The route prefix and authorization policy select routes exposed by your own backend.
+
+```csharp
+using LindeId.Connector.Scanner.Composition;
+using LindeId.Connector.Scanner.Endpoints;
+
+builder.Services.AddLindeIdScannerHttp<CompanyScannerHooks>(builder.Configuration);
+
+var app = builder.Build();
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapLindeIdScanner();
+app.Run();
+```
+
+## Enforce verification ownership
+
+Check whether the authenticated user can start onboarding. After session creation, link the verification
+ID to that onboarding. Check the link before issuing a Scanner credential or QR.
+
+```csharp
+using System.Security.Claims;
+using LindeId.Connector.Scanner.DTOs;
+using LindeId.Connector.Scanner.Enums;
+using LindeId.Connector.Scanner.Interfaces;
+
+public interface ICompanyOnboarding
+{
+    ValueTask<bool> MayStartAsync(string userId, CancellationToken cancellationToken);
+
+    ValueTask<bool> OwnsAsync(string userId, Guid verificationId, CancellationToken cancellationToken);
+
+    ValueTask LinkAsync(string userId, Guid verificationId, CancellationToken cancellationToken);
+}
+
+public sealed class CompanyScannerHooks(ICompanyOnboarding onboarding) : LindeIdScannerHooks
+{
+    public override ValueTask<bool> AuthorizeAsync(
+        ScannerHookContext context,
+        CancellationToken cancellationToken)
+    {
+        var userId = context.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            return ValueTask.FromResult(false);
+        }
+
+        if (context.Operation == ScannerOperation.CreateSession)
+        {
+            return onboarding.MayStartAsync(userId, cancellationToken);
+        }
+
+        return context.VerificationId is Guid verificationId
+            ? onboarding.OwnsAsync(userId, verificationId, cancellationToken)
+            : ValueTask.FromResult(false);
+    }
+
+    public override ValueTask AfterAsync(ScannerHookContext context, CancellationToken cancellationToken)
+    {
+        var userId = context.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (context.Operation == ScannerOperation.CreateSession &&
+            context.VerificationId is Guid verificationId &&
+            !string.IsNullOrWhiteSpace(userId))
+        {
+            return onboarding.LinkAsync(userId, verificationId, cancellationToken);
+        }
+
+        return ValueTask.CompletedTask;
+    }
+}
+```
+
+## Connect Scanner Web
+
+1. Get the CSRF token from `GET /v1/company/scanner-csrf`.
+2. Call `POST /v1/company/verifications` to create the attempt.
+3. Call `POST /v1/company/verifications/{id}/scanner-token` with the document profile and pass the returned
+   credential to the SDK session provider.
+
+For privileged POST requests, send the application cookie, `X-CSRF-TOKEN`, and a distinct `Idempotency-Key`
+per operation. Point the browser Scanner API URL at the public Linde ID versioned capture API when your flow
+needs all capture and recapture endpoints. See [Standalone](/en/sdk-web/standalone/) and
+[Headless configuration](/en/sdk-web/headless/configuracion/).

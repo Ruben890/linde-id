@@ -1,0 +1,67 @@
+---
+title: Application Compose with Nginx
+description: Run the Admin frontend, Nginx, BFF, and API with external or bundled PostgreSQL, Kafka, and Redis.
+---
+
+import { Code } from '@astrojs/starlight/components';
+import externalCompose from '../../../../content-data/deployment/compose.external.yaml?raw';
+import bundleCompose from '../../../../content-data/deployment/compose.bundle.yaml?raw';
+import nginxTls from '../../../../content-data/deployment/listener.conf?raw';
+import topicScript from '../../../../content-data/deployment/init-topics.sh.txt?raw';
+import environment from '../../../../content-data/deployment/deployment.env.example?raw';
+
+Nginx serves the Admin frontend over HTTPS and forwards Admin routes to its BFF. The BFF calls the API host
+over private HTTPS inside Docker. Nginx is the only published port and binds to loopback by default.
+For remote access, restrict ingress to the authorized private network.
+
+## Variables and secrets
+
+Copy `deployment.env.example` to a secure path and pass it to Compose using `--env-file`. Fill in the
+origins, regions, and absolute host paths. Store credentials and keys in your secret manager.
+
+<Code lang="dotenv" title="infrastructure/docker/deployment.env.example" code={environment} />
+
+- `LINDE_POSTGRES_CONNECTION`, `LINDE_KAFKA_BOOTSTRAP_SERVERS` and `LINDE_REDIS_CONNECTION` configure external services. You can also mount the database connection as `ConnectionStrings__Identity`.
+- `LINDE_S3_BUCKET` and `LINDE_S3_REGION` select a private Amazon S3 bucket for either deployment. Supply the API's approved AWS workload identity. [Configure capture storage](/en/devops/preparacion/#configure-capture-storage)
+- `LINDE_API_SECRETS_DIR` holds bootstrap, Scanner signing, webhook, and encryption settings. Add `Kestrel__Certificates__Default__Password` as a secret file if the PFX is password-protected.
+- The internal API certificate must include DNS name `api`. Mount its trusted CA for the BFF. Use an Admin certificate valid for the host in `LINDE_ADMIN_ORIGIN` and include any nondefault port in the origin.
+
+## External services
+
+Use this file when PostgreSQL, Kafka, and Redis already exist and are reachable from Docker. Apply the approved
+SQL schema and provision Kafka topics before startup. Verify compatibility if your Kafka deployment requires
+SASL or TLS options beyond the bootstrap address.
+
+<Code lang="yaml" title="infrastructure/docker/compose.external.yaml" code={externalCompose} />
+
+```sh
+docker compose --env-file /secure/linde/deployment.env -f infrastructure/docker/compose.external.yaml config --quiet
+docker compose --env-file /secure/linde/deployment.env -f infrastructure/docker/compose.external.yaml up -d --build --wait
+```
+
+## Bundled services
+
+Append `compose.bundle.yaml` to start PostgreSQL, Kafka, and Redis on the same network. Provide the approved
+SQL files and a PostgreSQL password file. Mount `ConnectionStrings__Identity` in the API secret directory
+using `Host=postgres;Port=5432;Database=linde;Username=linde;Password=...` with the matching password.
+The database applies its initial schema to a new volume. The Kafka initializer creates current and
+compatibility topics before the API starts.
+
+<Code lang="yaml" title="infrastructure/docker/compose.bundle.yaml" code={bundleCompose} />
+
+<Code lang="sh" title="infrastructure/docker/kafka/init-topics.sh" code={topicScript} />
+
+```sh
+docker compose --env-file /secure/linde/deployment.env -f infrastructure/docker/compose.external.yaml -f infrastructure/docker/compose.bundle.yaml config --quiet
+docker compose --env-file /secure/linde/deployment.env -f infrastructure/docker/compose.external.yaml -f infrastructure/docker/compose.bundle.yaml up -d --build --wait
+```
+
+## Nginx and health checks
+
+The TLS listener complements the Admin Nginx template.
+The same container serves the frontend and proxies Admin requests.
+
+<Code lang="nginx" title="frontend/admin-portal/docker/tls/listener.conf" code={nginxTls} />
+
+Open `/admin/` at `LINDE_ADMIN_ORIGIN`. Check that `/admin/config` returns the API version.
+`/health/live` checks Nginx. Compose waits for the API and BFF before starting the frontend.
