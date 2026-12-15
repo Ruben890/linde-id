@@ -4,6 +4,11 @@ Linde ID incluye el backend .NET, Admin con su BFF, Scanner Web/Core WASM y Conn
 El código se distribuye bajo la [licencia MIT](LICENSE). Las dependencias conservan sus
 [avisos de licencia](LICENSE_NOTICE.txt).
 
+## Documentación
+
+Consulta la [documentación oficial](https://ruben890.github.io/linde-id/) para integrar Scanner Web,
+configurar el conector .NET y desplegar Linde ID con Docker Compose.
+
 ## Verificación de identidad en el móvil
 
 Con Scanner Web puedes escanear las dos caras de la cédula con la cámara o subir una foto de la
