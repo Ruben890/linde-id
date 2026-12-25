@@ -1,21 +1,14 @@
-# Security Policy
+# Seguridad de Linde ID
 
-## Supported Versions
+[Reporta una vulnerabilidad en privado](https://github.com/Ruben890/linde-id/security/advisories/new).
+No publiques detalles en issues, discusiones ni pull requests mientras el riesgo siga abierto.
 
-Use this section to tell people about which versions of your project are
-currently being supported with security updates.
+Indica componente, versión o commit, configuración relevante, impacto y pasos mínimos con datos sintéticos
+en un entorno propio. Omite credenciales, documentos, rostros, identificadores de sesión y registros sin depurar.
+Si expusiste una credencial, revócala antes de enviar el informe.
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 5.1.x   | :white_check_mark: |
-| 5.0.x   | :x:                |
-| 4.0.x   | :white_check_mark: |
-| < 4.0   | :x:                |
+La revisión toma como referencia `main`. Si usas una versión publicada, indícala aunque no hayas probado
+la rama actual. No hay un calendario garantizado de soporte para versiones anteriores.
 
-## Reporting a Vulnerability
-
-Use this section to tell people how to report a vulnerability.
-
-Tell them where to go, how often they can expect to get an update on a
-reported vulnerability, what to expect if the vulnerability is accepted or
-declined, etc.
+El equipo revisará el impacto y coordinará la corrección y divulgación en el informe privado.
+Usa ese mismo hilo para aportar más información o consultar el estado.

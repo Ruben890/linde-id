@@ -4,6 +4,12 @@ Linde ID incluye el backend .NET, Admin con su BFF, Scanner Web/Core WASM y Conn
 El código se distribuye bajo la [licencia MIT](LICENSE). Las dependencias conservan sus
 [avisos de licencia](LICENSE_NOTICE.txt).
 
+## Comunidad
+
+Aceptamos contribuciones. Consulta las [reglas de código y PR](CONTRIBUTING.md), el
+[código de conducta](CODE_OF_CONDUCT.md), la [guía de accesibilidad](ACCESSIBILITY.md) y la
+[política de seguridad](SECURITY.md).
+
 ## Documentación
 
 Consulta la [documentación oficial](https://ruben890.github.io/linde-id/) para integrar Scanner Web,
